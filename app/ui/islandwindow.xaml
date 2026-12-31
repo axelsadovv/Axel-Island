@@ -1,0 +1,231 @@
+﻿<Window x:Class="VisualWinda.IslandWindow" Title="Visual Winda" WindowStyle="None" AllowsTransparency="True" Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" ShowActivated="False" Width="660" Height="150" Left="0" Top="0" AllowDrop="True" FontFamily="{StaticResource UiFont}" UseLayoutRounding="False" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType" Background="{x:Null}" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:VisualWinda" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="Root">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1" />
+        </Grid.LayoutTransform>
+        <Grid.Children>
+            <Grid x:Name="Mini" HorizontalAlignment="Center" VerticalAlignment="Top" Height="36" Margin="0,8,0,0" Opacity="0" IsHitTestVisible="False" Cursor="Hand" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="MiniScale" ScaleX="0.6" ScaleY="0.6" />
+                        <TranslateTransform x:Name="MiniShift" />
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid.Children>
+                    <Border x:Name="MiniBg" Background="{DynamicResource IslandBrush}" BorderBrush="{DynamicResource IslandBorderBrush}" BorderThickness="1" CornerRadius="18">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.4" Color="Black" RenderingBias="Performance" />
+                        </Border.Effect>
+                    </Border>
+                    <StackPanel x:Name="MiniContent" Orientation="Horizontal" Margin="9,0,12,0" VerticalAlignment="Center">
+                        <StackPanel.Children>
+                            <Grid Width="20" Height="20">
+                                <Grid.Children>
+                                    <Border x:Name="MiniBadge" CornerRadius="10" Background="#FF5865F2">
+                                        <Border.Child>
+                                            <TextBlock x:Name="MiniLetter" Foreground="#FFFFFFFF" FontWeight="Bold" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border.Child>
+                                    </Border>
+                                    <Image x:Name="MiniIcon" Width="18" Height="18" />
+                                </Grid.Children>
+                            </Grid>
+                            <TextBlock x:Name="MiniTime" Style="{StaticResource T}" FontSize="12.5" FontWeight="SemiBold" Margin="8,0,0,0" Text="0:00" />
+                            <TextBlock x:Name="MiniGlyph" Style="{StaticResource Icon}" Text="" FontSize="12" Foreground="#FFFF9F0A" Margin="8,0,0,0" />
+                        </StackPanel.Children>
+                    </StackPanel>
+                </Grid.Children>
+            </Grid>
+            <Grid x:Name="IslandHost" HorizontalAlignment="Center" VerticalAlignment="Top" Width="200" Height="36" Margin="0,8,0,0" RenderTransformOrigin="0.5,0">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="IslandPulse" ScaleX="1" ScaleY="1" />
+                        <TranslateTransform x:Name="IslandShift" />
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid.Children>
+                    <Path x:Name="Glow" StrokeThickness="2" Visibility="Collapsed" IsHitTestVisible="False" Margin="0,0,0,-16" />
+                    <Path x:Name="Island" Fill="{DynamicResource IslandBrush}" Stroke="{DynamicResource IslandBorderBrush}" StrokeThickness="1" Margin="0,0,0,-16">
+                        <Path.Effect>
+                            <DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Opacity="0.42" Color="Black" RenderingBias="Performance" />
+                        </Path.Effect>
+                    </Path>
+                    <Grid x:Name="ContentClip" Margin="0,0,0,-16">
+                        <Grid.Children>
+                            <local:SeasonLayer x:Name="Season" Visibility="Collapsed" />
+                            <Grid x:Name="Inner">
+                                <Grid.Children>
+                                    <Grid x:Name="CollapsedView" Height="36" VerticalAlignment="Top" Margin="13,0,13,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.Children>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <StackPanel.Children>
+                                                    <local:Mascot x:Name="PillEyes" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="PillGame" Style="{StaticResource Icon}" Text="" Foreground="#FF30D158" FontSize="15" Margin="8,0,0,0" Visibility="Collapsed" />
+                                                    <Border x:Name="PillArt" Width="20" Height="20" CornerRadius="6" Margin="7,0,0,0" Visibility="Collapsed">
+                                                        <Border.Background>
+                                                            <ImageBrush x:Name="PillArtBrush" Stretch="UniformToFill" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <TextBlock x:Name="PillTimerIcon" Style="{StaticResource Icon}" Text="" Foreground="#FFFF9F0A" FontSize="13" Margin="8,0,0,0" Visibility="Collapsed" />
+                                                    <TextBlock x:Name="PillDl" Style="{StaticResource Icon}" Text="" Foreground="#FF0A84FF" FontSize="13" Margin="8,0,0,0" Visibility="Collapsed" />
+                                                    <Border x:Name="PillLang" CornerRadius="5" Padding="4,1" Margin="7,0,0,0" Background="{DynamicResource CardStrongBrush}" VerticalAlignment="Center" Visibility="Collapsed">
+                                                        <Border.Child>
+                                                            <TextBlock x:Name="PillLangText" Style="{StaticResource T}" FontSize="9.5" FontWeight="Bold" Text="RU" />
+                                                        </Border.Child>
+                                                    </Border>
+                                                    <Border x:Name="PillDesk" CornerRadius="5" Padding="4,1" Margin="5,0,0,0" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Номер рабочего стола">
+                                                        <Border.Child>
+                                                            <TextBlock x:Name="PillDeskText" Style="{StaticResource T}" FontSize="9.5" FontWeight="Bold" Text="1" />
+                                                        </Border.Child>
+                                                    </Border>
+                                                    <TextBlock x:Name="PillAwake" Text="☕" FontFamily="Segoe UI Emoji" FontSize="10.5" Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Компьютер не уснёт (Не спать)" />
+                                                    <Ellipse x:Name="PillRec" Width="10" Height="10" Fill="#FFFF453A" Margin="9,0,0,0" Visibility="Collapsed" VerticalAlignment="Center" />
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                            <TextBlock x:Name="PillCenter" Grid.Column="1" Style="{StaticResource T}" HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Margin="10,0" MaxWidth="400" />
+                                            <Grid Column="2" VerticalAlignment="Center">
+                                                <Grid.Children>
+                                                    <StackPanel x:Name="PillWeather" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <StackPanel.Children>
+                                                            <local:WeatherIcon x:Name="PillWeatherIcon" Width="17" Height="17" />
+                                                            <TextBlock x:Name="PillTemp" Style="{StaticResource T}" FontSize="12.5" FontWeight="SemiBold" Margin="4,0,0,0" />
+                                                        </StackPanel.Children>
+                                                    </StackPanel>
+                                                    <local:Equalizer x:Name="PillEq" Visibility="Collapsed" VerticalAlignment="Center" />
+                                                    <StackPanel x:Name="PillCtrls" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Background="#00FFFFFF">
+                                                        <StackPanel.Children>
+                                                            <TextBlock x:Name="PillPrev" Style="{StaticResource Icon}" IsHitTestVisible="True" Background="#00FFFFFF" Height="24" Padding="0,5,0,0" Text="" FontSize="11" Width="20" TextAlignment="Center" Cursor="Hand" ToolTip="Назад" />
+                                                            <TextBlock x:Name="PillPlay" Style="{StaticResource Icon}" IsHitTestVisible="True" Background="#00FFFFFF" Height="24" Padding="0,5,0,0" Text="" FontSize="12" Width="20" TextAlignment="Center" Cursor="Hand" ToolTip="Пауза" />
+                                                            <TextBlock x:Name="PillNext" Style="{StaticResource Icon}" IsHitTestVisible="True" Background="#00FFFFFF" Height="24" Padding="0,5,0,0" Text="" FontSize="11" Width="20" TextAlignment="Center" Cursor="Hand" ToolTip="Вперёд" />
+                                                        </StackPanel.Children>
+                                                    </StackPanel>
+                                                    <local:RingProgress x:Name="PillRing" Width="17" Height="17" Thickness="2.6" RingBrush="#FFFF9F0A" Track="#33FF9F0A" Visibility="Collapsed" />
+                                                    <TextBlock x:Name="PillClaude" Text="✳" FontSize="15" FontFamily="Segoe UI Symbol" Foreground="#FFD97757" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                                                        <TextBlock.RenderTransform>
+                                                            <RotateTransform x:Name="PillClaudeRot" />
+                                                        </TextBlock.RenderTransform>
+                                                    </TextBlock>
+                                                    <Border x:Name="PillStop" Width="18" Height="18" CornerRadius="9" Background="#33FF453A" Visibility="Collapsed" ToolTip="Остановить запись">
+                                                        <Border.Child>
+                                                            <Border Width="7" Height="7" CornerRadius="1.5" Background="#FFFF453A" />
+                                                        </Border.Child>
+                                                    </Border>
+                                                </Grid.Children>
+                                            </Grid>
+                                        </Grid.Children>
+                                    </Grid>
+                                    <Grid x:Name="ActivityView" Width="300" Height="52" VerticalAlignment="Top" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.Children>
+                                            <StackPanel x:Name="ActButtons" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed" />
+                                            <Border x:Name="ActIconBg" Width="34" Height="34" CornerRadius="17" Margin="9,0,0,0" VerticalAlignment="Center">
+                                                <Border.Child>
+                                                    <TextBlock x:Name="ActIcon" Style="{StaticResource Icon}" FontSize="15" Foreground="#FFFFFFFF" />
+                                                </Border.Child>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="11,0,16,0" VerticalAlignment="Center">
+                                                <StackPanel.Children>
+                                                    <TextBlock x:Name="ActTitle" Style="{StaticResource T}" FontWeight="SemiBold" FontSize="13" />
+                                                    <TextBlock x:Name="ActSub" Style="{StaticResource TDim}" FontSize="11.5" Margin="0,1,0,0" />
+                                                    <Grid x:Name="ActBarHost" Height="5" Margin="0,6,0,0" Visibility="Collapsed">
+                                                        <Grid.Children>
+                                                            <Border CornerRadius="2.5" Background="{DynamicResource TrackBrush}" />
+                                                            <Border x:Name="ActBar" CornerRadius="2.5" Background="{DynamicResource FgBrush}" HorizontalAlignment="Left" Width="0" />
+                                                        </Grid.Children>
+                                                    </Grid>
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                        </Grid.Children>
+                                    </Grid>
+                                    <Grid x:Name="DropView" Height="64" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False">
+                                        <Grid.Children>
+                                            <Rectangle Margin="7" RadiusX="25" RadiusY="25" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" StrokeDashArray="4 3" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <StackPanel.Children>
+                                                    <TextBlock Style="{StaticResource Icon}" Text="" FontSize="16" Foreground="{DynamicResource AccentBrush}" />
+                                                    <TextBlock Style="{StaticResource T}" Text="Отпустите файл на острове" FontWeight="SemiBold" Margin="10,0,0,0" />
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                        </Grid.Children>
+                                    </Grid>
+                                    <Grid x:Name="ExpandedView" VerticalAlignment="Top" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.Children>
+                                            <Grid x:Name="Header" Height="48" Margin="20,0,12,0" Background="#00FFFFFF">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.Children>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <StackPanel.Children>
+                                                            <Border x:Name="TabTrack" Background="{DynamicResource CardBrush}" CornerRadius="17" Padding="2" Height="34" VerticalAlignment="Center">
+                                                                <Border.Child>
+                                                                    <Grid>
+                                                                        <Grid.Children>
+                                                                            <Canvas IsHitTestVisible="False">
+                                                                                <Canvas.Children>
+                                                                                    <Border x:Name="TabPill" Canvas.Left="0" Width="34" Height="30" CornerRadius="15" Background="{DynamicResource InvBgBrush}">
+                                                                                        <Border.Effect>
+                                                                                            <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.25" Color="Black" RenderingBias="Performance" />
+                                                                                        </Border.Effect>
+                                                                                    </Border>
+                                                                                </Canvas.Children>
+                                                                            </Canvas>
+                                                                            <StackPanel x:Name="Tabs" Orientation="Horizontal" />
+                                                                        </Grid.Children>
+                                                                    </Grid>
+                                                                </Border.Child>
+                                                            </Border>
+                                                            <TextBlock x:Name="PageTitle" Style="{StaticResource T}" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0">
+                                                                <TextBlock.RenderTransform>
+                                                                    <TranslateTransform x:Name="PageTitleShift" />
+                                                                </TextBlock.RenderTransform>
+                                                            </TextBlock>
+                                                        </StackPanel.Children>
+                                                    </StackPanel>
+                                                    <Border x:Name="UpdatePlate" Grid.Column="1" Visibility="Collapsed" Height="26" CornerRadius="13" Padding="10,0,11,0" Margin="10,0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#FF30D158" Cursor="Hand">
+                                                        <Border.Child>
+                                                            <DockPanel VerticalAlignment="Center">
+                                                                <DockPanel.Children>
+                                                                    <TextBlock Style="{StaticResource Icon}" Text="" FontSize="11" Foreground="#FF06210E" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                                    <TextBlock x:Name="UpdatePlateText" Style="{StaticResource T}" FontSize="12" FontWeight="SemiBold" Foreground="#FF06210E" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                </DockPanel.Children>
+                                                            </DockPanel>
+                                                        </Border.Child>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <StackPanel.Children>
+                                                            <local:Mascot x:Name="HeaderEyes" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                            <TextBlock x:Name="HeaderClock" Style="{StaticResource T}" FontSize="13" FontWeight="SemiBold" Margin="0,0,6,0" />
+                                                            <Button Click="CollapseBtn_Click" Style="{StaticResource Ghost}" Width="32" Height="32" Padding="0" ToolTip="Свернуть">
+                                                                <TextBlock Style="{StaticResource Icon}" Text="" FontSize="12" />
+                                                            </Button>
+                                                        </StackPanel.Children>
+                                                    </StackPanel>
+                                                </Grid.Children>
+                                            </Grid>
+                                            <Grid x:Name="PageHost" Row="1" Focusable="False" />
+                                        </Grid.Children>
+                                    </Grid>
+                                </Grid.Children>
+                            </Grid>
+                        </Grid.Children>
+                    </Grid>
+                </Grid.Children>
+            </Grid>
+        </Grid.Children>
+    </Grid>
+</Window>

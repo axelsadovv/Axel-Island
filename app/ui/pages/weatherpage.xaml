@@ -1,0 +1,230 @@
+﻿<UserControl x:Class="VisualWinda.WeatherPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:VisualWinda" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="Tile" TargetType="{x:Type Border}" BasedOn="{StaticResource Card}">
+            <Setter Property="Border.Padding" Value="13,10" />
+            <Setter Property="FrameworkElement.Margin" Value="4" />
+            <Setter Property="Border.CornerRadius" Value="16" />
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="16,0,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.Children>
+            <Grid Margin="4,0,4,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.Children>
+                    <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.Children>
+                            <TextBlock Style="{StaticResource Icon}" Text="" FontSize="12" Foreground="{DynamicResource FgDimBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="CityText" Style="{StaticResource T}" FontWeight="SemiBold" Margin="7,0,0,0" Text="Сочи" Visibility="Collapsed" />
+                            <ScrollViewer x:Name="ChipScroll" PreviewMouseWheel="ChipScroll_Wheel" Grid.Column="1" Margin="6,0,0,0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="CityChips" Orientation="Horizontal" />
+                            </ScrollViewer>
+                            <StackPanel x:Name="CityAdd" Grid.Column="2" />
+                        </Grid.Children>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="8,0,0,0">
+                        <StackPanel.Children>
+                            <Button Click="ChangeCity_Click" Style="{StaticResource Ghost}" Padding="10,4" Visibility="Collapsed">
+                                <TextBlock Style="{StaticResource TDim}" Text="Сменить город" />
+                            </Button>
+                            <Border Background="{DynamicResource CardBrush}" CornerRadius="11" Padding="2" Margin="0,0,6,0">
+                                <Border.Child>
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel.Children>
+                                            <RadioButton x:Name="ModeHours" Checked="Mode_Checked" Style="{StaticResource Seg}">Часы<RadioButton.GroupName>wmode</RadioButton.GroupName></RadioButton>
+                                            <RadioButton x:Name="ModeWeek" Checked="Mode_Checked" Style="{StaticResource Seg}">Неделя<RadioButton.GroupName>wmode</RadioButton.GroupName><RadioButton.IsChecked>True</RadioButton.IsChecked></RadioButton>
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                            <Button Click="Refresh_Click" Style="{StaticResource Ghost}" Width="30" Height="28" Padding="0" ToolTip="Обновить">
+                                <TextBlock Style="{StaticResource Icon}" Text="" FontSize="12" />
+                            </Button>
+                        </StackPanel.Children>
+                    </StackPanel>
+                </Grid.Children>
+            </Grid>
+            <Grid Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="210" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.Children>
+                    <Border Style="{StaticResource Tile}" Padding="16,14">
+                        <Border.Child>
+                            <Grid>
+                                <Grid.Children>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="СЕЙЧАС" FontWeight="SemiBold" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <StackPanel.Children>
+                                                    <local:WeatherIcon x:Name="BigIcon" Width="50" Height="50" />
+                                                    <TextBlock x:Name="BigTemp" Style="{StaticResource T}" FontFamily="{StaticResource DisplayFont}" FontSize="42" FontWeight="SemiBold" Margin="12,0,0,0" Text="—" />
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                            <TextBlock x:Name="Desc" Style="{StaticResource T}" FontWeight="Medium" Margin="0,10,0,0" />
+                                            <TextBlock x:Name="Feels" Style="{StaticResource TDim}" Margin="0,3,0,0" />
+                                            <TextBlock x:Name="MinMax" Style="{StaticResource TDim}" Margin="0,2,0,0" />
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Updated" Style="{StaticResource TFaint}" VerticalAlignment="Bottom" />
+                                </Grid.Children>
+                            </Grid>
+                        </Border.Child>
+                    </Border>
+                    <UniformGrid Grid.Column="1" Rows="2" Columns="3">
+                        <UniformGrid.Children>
+                            <Border Style="{StaticResource Tile}">
+                                <Border.Child>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="ВЕТЕР" FontWeight="SemiBold" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <StackPanel.Children>
+                                                    <Grid Width="30" Height="30">
+                                                        <Grid.Children>
+                                                            <Ellipse Stroke="{DynamicResource CardStrongBrush}" StrokeThickness="1.5" />
+                                                            <TextBlock x:Name="WindArrow" Style="{StaticResource Icon}" Text="" FontSize="13" RenderTransformOrigin="0.5,0.5">
+                                                                <TextBlock.RenderTransform>
+                                                                    <RotateTransform x:Name="WindRot" />
+                                                                </TextBlock.RenderTransform>
+                                                            </TextBlock>
+                                                        </Grid.Children>
+                                                    </Grid>
+                                                    <TextBlock x:Name="WindText" Style="{StaticResource T}" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,0" />
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                            <TextBlock x:Name="WindDirText" Style="{StaticResource TFaint}" Margin="0,8,0,0" />
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                            <Border Style="{StaticResource Tile}">
+                                <Border.Child>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="ВЛАЖНОСТЬ" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="HumText" Style="{StaticResource T}" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                            <Grid Height="5" Margin="0,8,0,0">
+                                                <Grid.Children>
+                                                    <Border Background="{DynamicResource TrackBrush}" CornerRadius="2.5" />
+                                                    <Border x:Name="HumBar" Background="#FF5AC8FA" CornerRadius="2.5" HorizontalAlignment="Left" Width="0" />
+                                                </Grid.Children>
+                                            </Grid>
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                            <Border Style="{StaticResource Tile}">
+                                <Border.Child>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="ДАВЛЕНИЕ" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="PressText" Style="{StaticResource T}" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                            <TextBlock x:Name="PressHint" Style="{StaticResource TFaint}" Margin="0,6,0,0" Text="мм рт. ст." />
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                            <Border Style="{StaticResource Tile}">
+                                <Border.Child>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="УФ-ИНДЕКС" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="UvText" Style="{StaticResource T}" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                            <Grid Height="5" Margin="0,8,0,0">
+                                                <Grid.Children>
+                                                    <Border CornerRadius="2.5">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                <GradientStop Color="#30D158" Offset="0" />
+                                                                <GradientStop Color="#FFD60A" Offset="0.35" />
+                                                                <GradientStop Color="#FF9F0A" Offset="0.6" />
+                                                                <GradientStop Color="#FF453A" Offset="0.8" />
+                                                                <GradientStop Color="#BF5AF2" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <Ellipse x:Name="UvDot" Width="9" Height="9" Fill="#FFFFFFFF" HorizontalAlignment="Left" Margin="0,-2,0,-2" Stroke="#FF000000" StrokeThickness="1" />
+                                                </Grid.Children>
+                                            </Grid>
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                            <Border Style="{StaticResource Tile}">
+                                <Border.Child>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="ОСАДКИ" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="PrecText" Style="{StaticResource T}" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                            <TextBlock Style="{StaticResource TFaint}" Margin="0,6,0,0" Text="за последний час" />
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                            <Border Style="{StaticResource Tile}">
+                                <Border.Child>
+                                    <StackPanel>
+                                        <StackPanel.Children>
+                                            <TextBlock Style="{StaticResource TFaint}" Text="СОЛНЦЕ" FontWeight="SemiBold" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <StackPanel.Children>
+                                                    <TextBlock Style="{StaticResource Icon}" Text="" FontSize="13" Foreground="#FFFFCC00" />
+                                                    <TextBlock x:Name="SunriseText" Style="{StaticResource T}" FontWeight="SemiBold" Margin="7,0,0,0" />
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                <StackPanel.Children>
+                                                    <TextBlock Style="{StaticResource Icon}" Text="" FontSize="12" Foreground="{DynamicResource FgDimBrush}" />
+                                                    <TextBlock x:Name="SunsetText" Style="{StaticResource T}" FontWeight="SemiBold" Margin="7,0,0,0" />
+                                                </StackPanel.Children>
+                                            </StackPanel>
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Border.Child>
+                            </Border>
+                        </UniformGrid.Children>
+                    </UniformGrid>
+                </Grid.Children>
+            </Grid>
+            <Border Grid.Row="2" Style="{StaticResource Tile}" Padding="10,8" Margin="4,4,4,0">
+                <Border.Child>
+                    <UniformGrid x:Name="Forecast" Rows="1" />
+                </Border.Child>
+            </Border>
+            <Border x:Name="CityPanel" Grid.RowSpan="3" Background="{DynamicResource IslandBrush}" CornerRadius="18" Visibility="Collapsed">
+                <Border.Child>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="360">
+                        <StackPanel.Children>
+                            <TextBlock Style="{StaticResource T}" FontSize="15" FontWeight="SemiBold" Text="Добавить город" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="CityHint" Style="{StaticResource TDim}" Text="Ваш город остаётся главным — в пилюле и на Главной" HorizontalAlignment="Center" Margin="0,4,0,12" />
+                            <TextBox x:Name="CityBox" KeyDown="CityBox_KeyDown" Tag="Например, Казань" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                                <StackPanel.Children>
+                                    <Button Click="CityCancel_Click" Style="{StaticResource Ghost}" Padding="14,7">
+                                        <TextBlock Style="{StaticResource TDim}" Text="Отмена" />
+                                    </Button>
+                                    <Button Click="CitySave_Click" Style="{StaticResource Primary}">Добавить<Button.Margin>8,0,0,0</Button.Margin></Button>
+                                </StackPanel.Children>
+                            </StackPanel>
+                        </StackPanel.Children>
+                    </StackPanel>
+                </Border.Child>
+            </Border>
+        </Grid.Children>
+    </Grid>
+</UserControl>

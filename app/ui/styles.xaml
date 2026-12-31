@@ -1,0 +1,523 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="IslandBrush" Color="Black" />
+    <SolidColorBrush x:Key="IslandBorderBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="FgBrush" Color="White" />
+    <SolidColorBrush x:Key="FgDimBrush" Color="#A5FFFFFF" />
+    <SolidColorBrush x:Key="FgFaintBrush" Color="#5FFFFFFF" />
+    <SolidColorBrush x:Key="CardBrush" Color="#11FFFFFF" />
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#20FFFFFF" />
+    <SolidColorBrush x:Key="CardStrongBrush" Color="#30FFFFFF" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#16FFFFFF" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#30D158" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#3C30D158" />
+    <SolidColorBrush x:Key="EyeBrush" Color="White" />
+    <SolidColorBrush x:Key="PupilBrush" Color="Black" />
+    <SolidColorBrush x:Key="InvBgBrush" Color="White" />
+    <SolidColorBrush x:Key="InvFgBrush" Color="Black" />
+    <SolidColorBrush x:Key="TrackBrush" Color="#2DFFFFFF" />
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <Style x:Key="Icon" TargetType="{x:Type TextBlock}">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgBrush}" />
+        <Setter Property="FrameworkElement.HorizontalAlignment" Value="Center" />
+        <Setter Property="FrameworkElement.VerticalAlignment" Value="Center" />
+        <Setter Property="UIElement.IsHitTestVisible" Value="False" />
+    </Style>
+    <Style x:Key="T" TargetType="{x:Type TextBlock}">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgBrush}" />
+        <Setter Property="FrameworkElement.VerticalAlignment" Value="Center" />
+        <Setter Property="TextBlock.TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="TDim" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource T}">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgDimBrush}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+    </Style>
+    <Style x:Key="TFaint" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource T}">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgFaintBrush}" />
+        <Setter Property="TextElement.FontSize" Value="11" />
+    </Style>
+    <Style x:Key="TSection" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource T}">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgFaintBrush}" />
+        <Setter Property="TextElement.FontSize" Value="11" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="FrameworkElement.Margin" Value="2,0,0,8" />
+    </Style>
+    <Style x:Key="Card" TargetType="{x:Type Border}">
+        <Setter Property="Panel.Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="Border.CornerRadius" Value="18" />
+        <Setter Property="Border.Padding" Value="14" />
+    </Style>
+    <Style x:Key="Ghost" TargetType="{x:Type Button}">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgBrush}" />
+        <Setter Property="Panel.Background" Value="#00FFFFFF" />
+        <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+        <Setter Property="Control.Padding" Value="8" />
+        <Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Name="Bd" Background="{TemplateBinding Panel.Background}" CornerRadius="12" Padding="{TemplateBinding Control.Padding}" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="Sc" />
+                        </Border.RenderTransform>
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardHoverBrush}" Property="Panel.Background" />
+                        </Trigger>
+                        <Trigger Property="ButtonBase.IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.92" ScaleY="0.92" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="UIElement.IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="UIElement.Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="CardButton" TargetType="{x:Type Button}" BasedOn="{StaticResource Ghost}">
+        <Setter Property="Panel.Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="Control.HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Name="Bd" Background="{TemplateBinding Panel.Background}" CornerRadius="18" Padding="{TemplateBinding Control.Padding}" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform />
+                        </Border.RenderTransform>
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding Control.HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardHoverBrush}" Property="Panel.Background" />
+                        </Trigger>
+                        <Trigger Property="ButtonBase.IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.96" ScaleY="0.96" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Chip" TargetType="{x:Type Button}" BasedOn="{StaticResource Ghost}">
+        <Setter Property="Control.Padding" Value="11,5" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="FrameworkElement.Margin" Value="0,0,6,6" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Name="Bd" Background="{TemplateBinding Panel.Background}" BorderBrush="{DynamicResource CardStrongBrush}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Control.Padding}" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform />
+                        </Border.RenderTransform>
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardHoverBrush}" Property="Panel.Background" />
+                        </Trigger>
+                        <Trigger Property="ButtonBase.IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.94" ScaleY="0.94" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ChipOn" TargetType="{x:Type Button}" BasedOn="{StaticResource Chip}">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Name="Bd" Background="{TemplateBinding Panel.Background}" BorderBrush="{DynamicResource CardStrongBrush}" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Control.Padding}" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform />
+                        </Border.RenderTransform>
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.Opacity" Value="0.88" />
+                        </Trigger>
+                        <Trigger Property="ButtonBase.IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.94" ScaleY="0.94" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="{x:Type Button}" BasedOn="{StaticResource Ghost}">
+        <Setter Property="Panel.Background" Value="{DynamicResource InvBgBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource InvFgBrush}" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Control.Padding" Value="14,7" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Name="Bd" Background="{TemplateBinding Panel.Background}" CornerRadius="16" Padding="{TemplateBinding Control.Padding}" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform />
+                        </Border.RenderTransform>
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.Opacity" Value="0.88" />
+                        </Trigger>
+                        <Trigger Property="ButtonBase.IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="UIElement.RenderTransform">
+                                <Setter.Value>
+                                    <ScaleTransform ScaleX="0.95" ScaleY="0.95" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Switch" TargetType="{x:Type CheckBox}">
+        <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+        <Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgBrush}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+        <Setter Property="FrameworkElement.Margin" Value="0,0,0,12" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <Grid Background="#00FFFFFF">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.Children>
+                            <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="{x:Type TextBlock}">
+                                        <Setter Property="TextBlock.TextWrapping" Value="Wrap" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                            <Border Name="Track" Grid.Column="1" Width="42" Height="25" CornerRadius="12.5" Background="{DynamicResource TrackBrush}">
+                                <Border.Child>
+                                    <Ellipse Name="Knob" Width="21" Height="21" Fill="#FFFFFFFF" HorizontalAlignment="Left" Margin="2,0,0,0">
+                                        <Ellipse.RenderTransform>
+                                            <TranslateTransform x:Name="KnobT" />
+                                        </Ellipse.RenderTransform>
+                                        <Ellipse.Effect>
+                                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.25" />
+                                        </Ellipse.Effect>
+                                    </Ellipse>
+                                </Border.Child>
+                            </Border>
+                        </Grid.Children>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Panel.Background" Value="#FF30D158" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="17" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut" />
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Seg" TargetType="{x:Type RadioButton}">
+        <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+        <Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgDimBrush}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RadioButton}">
+                    <Border Name="Bd" Background="#00FFFFFF" CornerRadius="11" Padding="13,5">
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardBrush}" Property="Panel.Background" />
+                        </Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardStrongBrush}" Property="Panel.Background" />
+                            <Setter Value="{DynamicResource FgBrush}" Property="TextElement.Foreground" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Nav" TargetType="{x:Type RadioButton}" BasedOn="{StaticResource Seg}">
+        <Setter Property="Control.HorizontalContentAlignment" Value="Left" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+        <Setter Property="FrameworkElement.Margin" Value="0,0,0,3" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RadioButton}">
+                    <Border Name="Bd" Background="#00FFFFFF" CornerRadius="11" Padding="11,8">
+                        <Border.Child>
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="UIElement.IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardBrush}" Property="Panel.Background" />
+                        </Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True">
+                            <Setter TargetName="Bd" Value="{DynamicResource CardHoverBrush}" Property="Panel.Background" />
+                            <Setter Value="{DynamicResource FgBrush}" Property="TextElement.Foreground" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SliderThumb" TargetType="{x:Type Thumb}">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Ellipse Width="15" Height="15" Fill="#FFFFFFFF">
+                        <Ellipse.Effect>
+                            <DropShadowEffect BlurRadius="5" ShadowDepth="1" Opacity="0.35" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SliderFill" TargetType="{x:Type RepeatButton}">
+        <Setter Property="UIElement.Focusable" Value="False" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RepeatButton}">
+                    <Border Background="{TemplateBinding Panel.Background}" Height="4" CornerRadius="2" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type Slider}" TargetType="{x:Type Slider}">
+        <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+        <Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Slider.IsMoveToPointEnabled" Value="True" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Slider}">
+                    <Grid Background="#00FFFFFF" Height="18">
+                        <Grid.Children>
+                            <Track Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderFill}" Background="{DynamicResource FgBrush}" Command="Slider.DecreaseLarge" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderFill}" Background="{DynamicResource TrackBrush}" Command="Slider.IncreaseLarge" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SliderThumb}" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid.Children>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type TextBox}" TargetType="{x:Type TextBox}">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource FgBrush}" />
+        <Setter Property="TextBoxBase.CaretBrush" Value="{DynamicResource FgBrush}" />
+        <Setter Property="TextBoxBase.SelectionBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Panel.Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+        <Setter Property="Control.Padding" Value="12,9" />
+        <Setter Property="Border.BorderThickness" Value="0" />
+        <Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <Border Background="{TemplateBinding Panel.Background}" CornerRadius="14" Padding="{TemplateBinding Control.Padding}">
+                        <Border.Child>
+                            <Grid>
+                                <Grid.Children>
+                                    <TextBlock Name="Hint" Text="{TemplateBinding FrameworkElement.Tag}" Foreground="{DynamicResource FgFaintBrush}" FontSize="{TemplateBinding TextElement.FontSize}" VerticalAlignment="Top" Margin="2,0,0,0" Visibility="Collapsed" IsHitTestVisible="False" />
+                                    <ScrollViewer Name="PART_ContentHost" Focusable="False" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" />
+                                </Grid.Children>
+                            </Grid>
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="TextBox.Text" Value="">
+                            <Setter TargetName="Hint" Property="UIElement.Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="TextBoxBase.AcceptsReturn" Value="False">
+                            <Setter TargetName="PART_ContentHost" Property="FrameworkElement.VerticalAlignment" Value="Center" />
+                            <Setter TargetName="Hint" Property="FrameworkElement.VerticalAlignment" Value="Center" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="TextBoxBase.AcceptsReturn" Value="False">
+                <Setter Property="FrameworkElement.Height" Value="38" />
+                <Setter Property="Control.Padding" Value="12,0" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="{x:Type ScrollBar}" TargetType="{x:Type ScrollBar}">
+        <Setter Property="FrameworkElement.Width" Value="6" />
+        <Setter Property="FrameworkElement.MinWidth" Value="6" />
+        <Setter Property="Panel.Background" Value="#00FFFFFF" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ScrollBar}">
+                    <Track Name="PART_Track" IsDirectionReversed="True" Orientation="{TemplateBinding ScrollBar.Orientation}">
+                        <Track.Thumb>
+                            <Thumb>
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="{x:Type Thumb}">
+                                        <Border Background="{DynamicResource CardStrongBrush}" CornerRadius="3" Width="5" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track.Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type ListBoxItem}" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Control.Padding" Value="0" />
+        <Setter Property="Control.HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <ContentPresenter />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type ContextMenu}" TargetType="{x:Type ContextMenu}">
+        <Setter Property="Panel.Background" Value="#F21C1C1E" />
+        <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="TextElement.FontSize" Value="12.5" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ContextMenu}">
+                    <Border Background="{TemplateBinding Panel.Background}" CornerRadius="12" Padding="5" BorderBrush="#26FFFFFF" BorderThickness="1">
+                        <Border.Child>
+                            <StackPanel IsItemsHost="True" />
+                        </Border.Child>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type MenuItem}" TargetType="{x:Type MenuItem}">
+        <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+        <Setter Property="FrameworkElement.Cursor" Value="Hand" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type MenuItem}">
+                    <Border Name="Bd" Background="#00FFFFFF" CornerRadius="8" Padding="12,7">
+                        <Border.Child>
+                            <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding TextElement.Foreground}" />
+                        </Border.Child>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="MenuItem.IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Panel.Background" Value="#33FFFFFF" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type Separator}" TargetType="{x:Type Separator}">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Separator}">
+                    <Border Height="1" Background="#22FFFFFF" Margin="8,4" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Type ToolTip}" TargetType="{x:Type ToolTip}">
+        <Setter Property="Panel.Background" Value="#F01C1C1E" />
+        <Setter Property="TextElement.Foreground" Value="#FFFFFFFF" />
+        <Setter Property="Border.BorderThickness" Value="0" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="TextElement.FontSize" Value="12" />
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToolTip}">
+                    <Border Background="{TemplateBinding Panel.Background}" CornerRadius="8" Padding="9,5">
+                        <Border.Child>
+                            <ContentPresenter />
+                        </Border.Child>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,429 @@
+﻿<UserControl x:Class="VisualWinda.HomePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:VisualWinda" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="RoundAction" TargetType="{x:Type Button}" BasedOn="{StaticResource Ghost}">
+            <Setter Property="Control.Padding" Value="0,6" />
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border Name="Bd" Background="#00FFFFFF" CornerRadius="14" Padding="{TemplateBinding Control.Padding}" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform />
+                            </Border.RenderTransform>
+                            <Border.Child>
+                                <ContentPresenter HorizontalAlignment="Center" />
+                            </Border.Child>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="UIElement.IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Value="{DynamicResource CardBrush}" Property="Panel.Background" />
+                            </Trigger>
+                            <Trigger Property="ButtonBase.IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="UIElement.RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.92" ScaleY="0.92" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel x:Name="Blocks" Margin="16,2,16,6">
+        <StackPanel.Children>
+            <Grid x:Name="BlockGreeting" Height="30" Margin="2,0,0,8">
+                <Grid.Children>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Children>
+                            <TextBlock x:Name="Greeting" Style="{StaticResource T}" FontSize="17" FontWeight="SemiBold" Text="Привет!" />
+                            <TextBlock x:Name="GreetingSub" Style="{StaticResource TDim}" FontSize="12.5" Margin="10,3,0,0" VerticalAlignment="Center" />
+                        </StackPanel.Children>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <StackPanel.Children>
+                            <Button x:Name="FriendsMini" Click="FriendsMini_Click" Style="{StaticResource Ghost}" Height="28" Padding="8,0" Margin="0,0,4,0" Visibility="Collapsed" ToolTip="Друзья в сети">
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel.Children>
+                                        <StackPanel x:Name="FriendsMiniAvas" Orientation="Horizontal" />
+                                        <TextBlock x:Name="FriendsMiniText" Style="{StaticResource TDim}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel.Children>
+                                </StackPanel>
+                            </Button>
+                            <Button Click="Customize_Click" Style="{StaticResource Ghost}" Height="28" Padding="10,0" ToolTip="Что показывать на Главной">
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel.Children>
+                                        <TextBlock Style="{StaticResource Icon}" Text="" FontSize="12" Foreground="{DynamicResource FgDimBrush}" />
+                                        <TextBlock x:Name="CustomizeLabel" Style="{StaticResource TDim}" FontSize="12" Text="Настроить" Margin="6,0,0,0" />
+                                    </StackPanel.Children>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel.Children>
+                    </StackPanel>
+                </Grid.Children>
+            </Grid>
+            <Grid x:Name="TopRow" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="262" />
+                </Grid.ColumnDefinitions>
+                <Grid.Children>
+                    <Border x:Name="BlockToggles" Style="{StaticResource Card}" Padding="12,12,12,10" CornerRadius="20">
+                        <Border.Child>
+                            <StackPanel>
+                                <StackPanel.Children>
+                                    <TextBlock Style="{StaticResource TSection}" Text="УПРАВЛЕНИЕ" Margin="4,0,0,6" />
+                                    <UniformGrid x:Name="Toggles" Columns="4" />
+                                    <Grid x:Name="BlockVolume" Margin="4,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="40" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.Children>
+                                            <TextBlock x:Name="VolIcon" MouseLeftButtonUp="Mute_Click" Style="{StaticResource Icon}" Text="" FontSize="14" Foreground="{DynamicResource FgDimBrush}" VerticalAlignment="Center" Cursor="Hand" ToolTip="Выключить звук" />
+                                            <Slider x:Name="HomeVol" ValueChanged="HomeVol_Changed" Grid.Column="1" Minimum="0" Maximum="1" Margin="10,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="HomeVolText" Grid.Column="2" Style="{StaticResource TFaint}" VerticalAlignment="Center" Text="50%" />
+                                            <Button Click="Device_Click" Grid.Column="3" Style="{StaticResource Chip}" ToolTip="Куда выводить звук" MaxWidth="170">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <StackPanel.Children>
+                                                        <TextBlock x:Name="DeviceIcon" Style="{StaticResource Icon}" Text="" FontSize="12" Margin="0,0,6,0" />
+                                                        <TextBlock x:Name="DeviceName" Foreground="{DynamicResource FgBrush}" FontSize="12" MaxWidth="110" TextTrimming="CharacterEllipsis" Text="Динамики" />
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" FontSize="9" Margin="6,1,0,0" Foreground="{DynamicResource FgDimBrush}" />
+                                                    </StackPanel.Children>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid.Children>
+                                    </Grid>
+                                    <Grid x:Name="BlockBright" Margin="4,8,0,0" Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="40" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.Children>
+                                            <TextBlock Style="{StaticResource Icon}" Text="" FontSize="14" Foreground="{DynamicResource FgDimBrush}" VerticalAlignment="Center" ToolTip="Яркость экрана" />
+                                            <Slider x:Name="HomeBright" ValueChanged="HomeBright_Changed" Grid.Column="1" Minimum="0" Maximum="100" Margin="10,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="HomeBrightText" Grid.Column="2" Style="{StaticResource TFaint}" VerticalAlignment="Center" Text="50%" />
+                                        </Grid.Children>
+                                    </Grid>
+                                </StackPanel.Children>
+                            </StackPanel>
+                        </Border.Child>
+                    </Border>
+                    <Grid x:Name="BlockPlayer" Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.Children>
+                            <Border x:Name="HomeArtGlow" CornerRadius="20" Margin="10" Opacity="0.55" IsHitTestVisible="False">
+                                <Border.CacheMode>
+                                    <BitmapCache />
+                                </Border.CacheMode>
+                                <Border.Background>
+                                    <ImageBrush x:Name="HomeArtGlowBrush" Stretch="UniformToFill" />
+                                </Border.Background>
+                                <Border.Effect>
+                                    <BlurEffect Radius="30" RenderingBias="Performance" />
+                                </Border.Effect>
+                            </Border>
+                            <Button Click="MusicCard_Click" Style="{StaticResource CardButton}" Padding="14,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.Children>
+                                        <TextBlock Style="{StaticResource TSection}" Text="СЕЙЧАС ИГРАЕТ" Margin="2,0,0,8" />
+                                        <Grid Row="1" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.Children>
+                                                <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource CardStrongBrush}">
+                                                    <Border.Child>
+                                                        <Grid>
+                                                            <Grid.Children>
+                                                                <TextBlock x:Name="ArtPlaceholder" Style="{StaticResource Icon}" Text="" Foreground="{DynamicResource FgFaintBrush}" />
+                                                                <Border x:Name="ArtImage" CornerRadius="12">
+                                                                    <Border.Background>
+                                                                        <ImageBrush x:Name="ArtBrush" Stretch="UniformToFill" />
+                                                                    </Border.Background>
+                                                                </Border>
+                                                            </Grid.Children>
+                                                        </Grid>
+                                                    </Border.Child>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                                                    <StackPanel.Children>
+                                                        <TextBlock x:Name="SongTitle" Style="{StaticResource T}" FontWeight="SemiBold" Text="Ничего не играет" />
+                                                        <TextBlock x:Name="SongArtist" Style="{StaticResource TDim}" FontSize="12" Text="Включите музыку" Margin="0,2,0,0" />
+                                                    </StackPanel.Children>
+                                                </StackPanel>
+                                            </Grid.Children>
+                                        </Grid>
+                                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                            <StackPanel.Children>
+                                                <Button Click="Prev_Click" Style="{StaticResource Ghost}" Width="34" Height="30" Padding="0">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="" FontSize="13" />
+                                                </Button>
+                                                <Button Click="Play_Click" Style="{StaticResource Ghost}" Width="40" Height="30" Padding="0" Margin="10,0">
+                                                    <TextBlock x:Name="PlayIcon" Style="{StaticResource Icon}" Text="" FontSize="15" />
+                                                </Button>
+                                                <Button Click="Next_Click" Style="{StaticResource Ghost}" Width="34" Height="30" Padding="0">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="" FontSize="13" />
+                                                </Button>
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Grid.Children>
+                                </Grid>
+                            </Button>
+                            <Button Click="WeatherCard_Click" Grid.Row="2" Style="{StaticResource CardButton}" Padding="14,10" HorizontalContentAlignment="Stretch">
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel.Children>
+                                        <local:WeatherIcon x:Name="WIcon" Width="34" Height="34" />
+                                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <StackPanel.Children>
+                                                <TextBlock x:Name="WTemp" Style="{StaticResource T}" FontSize="20" FontWeight="SemiBold" Text="—" />
+                                                <TextBlock x:Name="WDesc" Style="{StaticResource TDim}" FontSize="11" Text="Загружаю погоду…" MaxWidth="170" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </StackPanel.Children>
+                                </StackPanel>
+                            </Button>
+                        </Grid.Children>
+                    </Grid>
+                </Grid.Children>
+            </Grid>
+            <Border x:Name="BlockActions" Style="{StaticResource Card}" Padding="6,12,6,8" CornerRadius="20" Margin="0,0,0,10">
+                <Border.Child>
+                    <StackPanel>
+                        <StackPanel.Children>
+                            <TextBlock Style="{StaticResource TSection}" Text="ИНСТРУМЕНТЫ" Margin="10,0,0,6" />
+                            <UniformGrid Rows="1" Columns="10" Height="76">
+                                <UniformGrid.Children>
+                                    <Button x:Name="AreaBtn" Click="Area_Click" Style="{StaticResource RoundAction}" ToolTip="Скриншот области со своим редактором">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#330A84FF">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" Foreground="#FF4DA3FF" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Область" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Full_Click" Style="{StaticResource RoundAction}" ToolTip="Скриншот всего экрана">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#337D5BF5">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" Foreground="#FFA68BFF" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Весь экран" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Ocr_Click" Style="{StaticResource RoundAction}" ToolTip="Распознать текст с экрана">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#33FF9F0A">
+                                                    <Border.Child>
+                                                        <TextBlock x:Name="OcrIcon" Style="{StaticResource Icon}" Text="" Foreground="#FFFFB340" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Текст" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Record_Click" Style="{StaticResource RoundAction}" ToolTip="Запись экрана. Остановить — нажать на остров">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#26FF6B35">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" Foreground="#FFFF7A45" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock x:Name="RecLabel" Style="{StaticResource TDim}" Text="Запись" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Qr_Click" Style="{StaticResource RoundAction}" ToolTip="Файл, ссылка или текст — на телефон и обратно">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#2630D158">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" Foreground="#FF30D158" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Телефон" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Pipette_Click" Style="{StaticResource RoundAction}" ToolTip="Узнать цвет любой точки экрана">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#26FF453A">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" Foreground="#FFFF6961" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Пипетка" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="SubsBtn" Click="Subs_Click" Style="{StaticResource RoundAction}" ToolTip="Живые субтитры: всё, что говорят в видео, стриме или созвоне, внизу экрана. Чужой язык сразу на русском">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border x:Name="SubsCircle" Width="40" Height="40" CornerRadius="20" Background="#26FFD60A">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" Foreground="#FFFFD60A" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock x:Name="SubsLabel" Style="{StaticResource TDim}" Text="Субтитры" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Clean_Click" Style="{StaticResource RoundAction}" ToolTip="Очистить скопированный текст и открыть инструменты для текста">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#2664D2FF">
+                                                    <Border.Child>
+                                                        <TextBlock x:Name="CleanIcon" Style="{StaticResource Icon}" Text="" Foreground="#FF64D2FF" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Чистый текст" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="CommandBtn" Click="Command_Click" Style="{StaticResource RoundAction}" ToolTip="Поиск приложений, файлов и команд">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource CardStrongBrush}">
+                                                    <Border.Child>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="" FontSize="15" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Поиск" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="Timer_Click" Style="{StaticResource RoundAction}" ToolTip="Таймер и секундомер">
+                                        <StackPanel>
+                                            <StackPanel.Children>
+                                                <Border Width="40" Height="40" CornerRadius="20" Background="#2600C7BE">
+                                                    <Border.Child>
+                                                        <TextBlock x:Name="TimerIcon" Style="{StaticResource Icon}" Text="" Foreground="#FF3DD9D0" FontSize="16" />
+                                                    </Border.Child>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TDim}" Text="Таймер" HorizontalAlignment="Center" Margin="0,6,0,0" FontSize="11" />
+                                            </StackPanel.Children>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid.Children>
+                            </UniformGrid>
+                        </StackPanel.Children>
+                    </StackPanel>
+                </Border.Child>
+            </Border>
+            <Grid x:Name="BottomRow" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="262" />
+                </Grid.ColumnDefinitions>
+                <Grid.Children>
+                    <Border x:Name="BlockRecent" Style="{StaticResource Card}" Height="46" Padding="14,0,6,0" CornerRadius="16">
+                        <Border.Child>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.Children>
+                                    <TextBlock Style="{StaticResource TSection}" Text="БУФЕР" Margin="0" VerticalAlignment="Center" />
+                                    <StackPanel x:Name="RecentItems" Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" ClipToBounds="True" />
+                                    <Button Click="ClipAll_Click" Grid.Column="2" Style="{StaticResource Ghost}" Height="30" Padding="8,0">
+                                        <TextBlock Style="{StaticResource TDim}" FontSize="12" Text="Все ›" />
+                                    </Button>
+                                </Grid.Children>
+                            </Grid>
+                        </Border.Child>
+                    </Border>
+                    <Border x:Name="BlockShortcuts" Grid.Column="2" Style="{StaticResource Card}" Height="46" Padding="10,0,6,0" CornerRadius="16">
+                        <Border.Child>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel.Children>
+                                    <ScrollViewer x:Name="FavScroll" PreviewMouseWheel="FavScroll_Wheel" MaxWidth="200" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                        <ItemsControl x:Name="Favs">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Click="Fav_Click" MouseRightButtonUp="Fav_RightClick" Style="{StaticResource Ghost}" Width="34" Height="34" Padding="0" Margin="0,0,1,0" ToolTip="{Binding Name}" Tag="{Binding}">
+                                                        <Image Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding IconOrLetter}" />
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <Button Click="AddFav_Click" Style="{StaticResource Ghost}" Width="34" Height="34" Padding="0" ToolTip="Добавить приложение (правый клик по значку — убрать)">
+                                        <TextBlock Style="{StaticResource Icon}" Text="" FontSize="13" Foreground="{DynamicResource FgDimBrush}" />
+                                    </Button>
+                                    <TextBlock x:Name="FavHint" Style="{StaticResource TFaint}" Text="Ярлыки приложений" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel.Children>
+                            </StackPanel>
+                        </Border.Child>
+                    </Border>
+                </Grid.Children>
+            </Grid>
+            <StackPanel x:Name="AddPanel" Margin="0,0,0,10" Visibility="Collapsed">
+                <StackPanel.Children>
+                    <TextBox x:Name="AddBox" TextChanged="AddBox_TextChanged" KeyDown="AddBox_KeyDown" Tag="Название приложения, например Telegram" />
+                    <ItemsControl x:Name="AddResults" Margin="0,8,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="AddResult_Click" Style="{StaticResource Chip}" Tag="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel.Children>
+                                            <Image Width="16" Height="16" Margin="0,0,6,0" Source="{Binding Icon}" />
+                                            <TextBlock Foreground="{DynamicResource FgBrush}" MaxWidth="160" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                        </StackPanel.Children>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel.Children>
+            </StackPanel>
+            <Border x:Name="CustomizePanel" Style="{StaticResource Card}" Padding="14,12" CornerRadius="16" Margin="0,0,0,10" Visibility="Collapsed">
+                <Border.Child>
+                    <StackPanel>
+                        <StackPanel.Children>
+                            <TextBlock Style="{StaticResource T}" FontWeight="SemiBold" Text="Что показывать на Главной" />
+                            <TextBlock Style="{StaticResource TFaint}" Text="Включайте и выключайте блоки — Главная подстроится сама." Margin="0,3,0,10" />
+                            <StackPanel x:Name="CustomizeList" />
+                        </StackPanel.Children>
+                    </StackPanel>
+                </Border.Child>
+            </Border>
+        </StackPanel.Children>
+    </StackPanel>
+</UserControl>

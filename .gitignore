@@ -1,0 +1,24 @@
+# build output
+bin/
+obj/
+out/
+
+# binaries
+lib/
+*.exe
+*.dll
+*.pdb
+*.baml
+*.i64
+*.zip
+
+# local and personal files
+tools/
+*.log
+*.user
+.vs/
+.idea/
+.vscode/
+__pycache__/
+shots/
+.env
