@@ -34,6 +34,7 @@ Copy-Item app\assets\fonts\michroma-ofl.txt out\ThirdPartyNotices
 
 ## Документация
 
+- [Журнал изменений](CHANGELOG.md)
 - [Примечания к бете](docs/RELEASE-NOTES.md) и [статус проверки](docs/verification.md)
 - [Сетевые интеграции](docs/NETWORK.md) и [исходные точки входа](docs/FEATURES.md)
 - [Разбор потребления памяти](docs/memory-analysis.md)
