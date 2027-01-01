@@ -304,18 +304,6 @@ public partial class App : System.Windows.Application
 	[DllImport("user32.dll")]
 	private static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr extra);
 
-	private bool WaitOld()
-	{
-		try
-		{
-			return _mutex.WaitOne(12000);
-		}
-		catch (AbandonedMutexException)
-		{
-			return true;
-		}
-	}
-
 	private static void WaitAfter(string[] args)
 	{
 		int num = Array.IndexOf(args, "--after");
@@ -326,80 +314,40 @@ public partial class App : System.Windows.Application
 		try
 		{
 			using Process process = Process.GetProcessById(result);
-			if (process.ProcessName.Replace(" ", "").StartsWith("AxelIsland", StringComparison.OrdinalIgnoreCase) && !process.WaitForExit(20000))
+			if (process.Id != Environment.ProcessId &&
+				string.Equals(StartGuard.PathOf(result), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
 			{
-				Log.Write("restart: старый остров не закрылся за 20 секунд, закрываю");
-				process.Kill();
-				process.WaitForExit(3000);
+				process.WaitForExit(20000);
 			}
 		}
-		catch
+		catch (ArgumentException)
 		{
+			// The previous instance has already exited.
+		}
+		catch (Exception ex)
+		{
+			Log.Write(ex);
 		}
 	}
 
-	private bool TakeOver()
+	private bool EnterInstance(string[] args, bool autorun)
 	{
-		Process currentProcess = Process.GetCurrentProcess();
-		string myPath = Environment.ProcessPath ?? "";
-		List<Process> list = new List<Process>();
-		Process[] processes = Process.GetProcesses();
-		foreach (Process process in processes)
-		{
-			try
-			{
-				if (process.Id != currentProcess.Id && process.ProcessName.Replace(" ", "").StartsWith("AxelIsland", StringComparison.OrdinalIgnoreCase) && (RestartTest == null || string.Equals(process.MainModule?.FileName, myPath, StringComparison.OrdinalIgnoreCase)))
-				{
-					list.Add(process);
-				}
-			}
-			catch
-			{
-			}
-		}
-		if (list.Count == 0)
-		{
-			return WaitOld();
-		}
-		if (list.All(delegate(Process p)
-		{
-			try
-			{
-				return string.Equals(p.MainModule?.FileName, myPath, StringComparison.OrdinalIgnoreCase);
-			}
-			catch
-			{
-				return false;
-			}
-		}))
-		{
-			return WaitOld();
-		}
-		foreach (Process item in list)
-		{
-			try
-			{
-				item.Kill();
-			}
-			catch
-			{
-			}
-		}
-		bool flag = false;
+		if (TestMode) return true;
 		try
 		{
-			flag = _mutex.WaitOne(6000);
+			_mutex = new Mutex(false, RestartTest == null ? StartGuard.InstanceName : "AxelIsland.RestartTest");
+			int timeout = args.Contains("--elevated") || args.Contains("--after") ? 20000 : 0;
+			if (_mutex.WaitOne(timeout)) return true;
 		}
 		catch (AbandonedMutexException)
 		{
-			flag = true;
-		}
-		if (flag)
-		{
-			Log.Write("startup: закрыл старую копию острова и запустился вместо неё");
 			return true;
 		}
-		System.Windows.MessageBox.Show(Loc.Pick("Сейчас работает старая версия Axel Island, и закрыть её сама новая не может (она запущена от имени администратора).\n\nЗакрой её: правый клик по значку острова у часов → «Выход». Потом запусти этот файл ещё раз.", "An older version of Axel Island is running, and the new one can't close it (it was started as administrator).\n\nClose it: right-click the island icon by the clock → “Exit”. Then run this file again.", "Зараз працює стара версія Axel Island, і нова не може її закрити (вона запущена від імені адміністратора).\n\nЗакрийте її: правий клік по значку острова біля годинника → «Вихід». Потім запустіть цей файл ще раз."), "Axel Island", MessageBoxButton.OK, MessageBoxImage.Asterisk);
+		catch (UnauthorizedAccessException)
+		{
+			// A copy launched by the elevated task may own the mutex.
+		}
+		if (!autorun && RestartTest == null) StartGuard.RequestShow();
 		return false;
 	}
 
@@ -559,7 +507,7 @@ public partial class App : System.Windows.Application
 		{
 			Log.Write($"start: {ProductVersion.Current}, {(flag2 ? "вместе с Windows" : ((flag3 || flag) ? "открыли сами" : "параметры командной строки"))}{(GameMonitor.IsAdmin ? ", с правами" : "")}");
 		}
-		if ((flag3 || flag) && RestartTest == null && StartGuard.ShowRunning())
+		if ((flag3 || flag) && RestartTest == null && (flag2 ? StartGuard.IsRunning() : StartGuard.ShowRunning()))
 		{
 			Shutdown();
 			return;
@@ -585,17 +533,7 @@ public partial class App : System.Windows.Application
 			{
 			}
 		};
-		_mutex = new Mutex(initiallyOwned: false, (RestartTest == null) ? "AxelIsland.SingleInstance" : "AxelIsland.RestartTest");
-		bool flag4;
-		try
-		{
-			flag4 = _mutex.WaitOne((Array.IndexOf(e.Args, "--elevated") >= 0) ? 20000 : 0);
-		}
-		catch (AbandonedMutexException)
-		{
-			flag4 = true;
-		}
-		if (!flag4 && Array.IndexOf(e.Args, "--page") < 0 && !TakeOver())
+		if (!EnterInstance(e.Args, flag2))
 		{
 			Shutdown();
 			return;
@@ -735,10 +673,6 @@ public partial class App : System.Windows.Application
 			}
 		}
 		ThemeManager.Apply();
-		if (!TestMode && Settings.Current.Autostart)
-		{
-			Autostart.Apply(on: true);
-		}
 		Hub.Media = new MediaService();
 		Hub.Weather = new WeatherService();
 		Hub.Clipboard = new ClipboardService();
@@ -1293,9 +1227,9 @@ public partial class App : System.Windows.Application
 								using (DrawingContext drawingContext3 = drawingVisual3.RenderOpen())
 								{
 									drawingContext3.DrawRectangle(new LinearGradientBrush(System.Windows.Media.Color.FromRgb(40, 50, 90), System.Windows.Media.Color.FromRgb(90, 60, 110), 0.0), null, new Rect(0.0, 0.0, frameworkElement3.ActualWidth, frameworkElement3.ActualHeight));
-									drawingContext3.DrawRectangle(new VisualBrush(frameworkElement3), null, new Rect(0.0, 0.0, frameworkElement3.ActualWidth, frameworkElement3.ActualHeight));
 								}
 								renderTargetBitmap4.Render(drawingVisual3);
+								renderTargetBitmap4.Render(frameworkElement3);
 								PngBitmapEncoder pngBitmapEncoder4 = new PngBitmapEncoder
 								{
 									Frames = { BitmapFrame.Create(renderTargetBitmap4) }

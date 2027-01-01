@@ -96,10 +96,7 @@ public sealed class DesktopWidgetWindow : Window
 	{
 		get
 		{
-			{
-				return Math.Clamp((_cfg.BgOpacity >= 0) ? _cfg.BgOpacity : Settings.Current.WidgetBgOpacity, 0, 100);
-			}
-			return 100;
+			return Math.Clamp((_cfg.BgOpacity >= 0) ? _cfg.BgOpacity : Settings.Current.WidgetBgOpacity, 0, 100);
 		}
 	}
 

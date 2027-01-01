@@ -1,8 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -22,93 +21,103 @@ public static class StartGuard
 
 	public static bool SafeIgnored { get; private set; }
 
-	public static List<Process> Twins()
+	internal const string InstanceName = "AxelIsland.SingleInstance";
+
+	internal static bool IsRunning()
 	{
-		List<Process> list = new List<Process>();
-		string text = Environment.ProcessPath ?? "";
-		Process[] processesByName = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(text));
-		foreach (Process process in processesByName)
+		try
 		{
-			if (process.Id != Environment.ProcessId && string.Equals(PathOf(process.Id), text, StringComparison.OrdinalIgnoreCase))
+			if (!Mutex.TryOpenExisting(InstanceName, out var instance)) return false;
+			using (instance)
 			{
-				list.Add(process);
+				try
+				{
+					if (!instance.WaitOne(0)) return true;
+				}
+				catch (AbandonedMutexException)
+				{
+					// WaitOne grants ownership when the previous process crashes.
+				}
+				instance.ReleaseMutex();
+				return false;
 			}
 		}
-		return list;
+		catch (UnauthorizedAccessException)
+		{
+			return true;
+		}
 	}
 
-	public static bool ShowRunning()
+	// True: another copy keeps running. False: nothing runs, or a stale copy was closed.
+	internal static bool ShowRunning()
 	{
-		List<Process> list = Twins();
-		if (list.Count == 0)
+		if (!IsRunning()) return false;
+		var copies = OtherCopies();
+		var targets = copies.FindAll(c => c.Path != Environment.ProcessPath && VersionOf(c.Path) is string version && version != ProductVersion.Current);
+		if (targets.Count == 0)
 		{
-			return false;
+			RequestShow();
+			// The island polls the flag every second; a copy that never takes it is hung.
+			for (var until = DateTime.UtcNow.AddSeconds(20); DateTime.UtcNow < until; Thread.Sleep(150))
+			{
+				if (!File.Exists(Flag)) return true;
+			}
+			Asked();
+			targets = copies;
 		}
+		foreach (var (process, path) in targets)
+		{
+			try
+			{
+				process.Kill();
+				process.WaitForExit(4000);
+				Log.Write("startup: закрыл зависшую или старую копию: " + path);
+			}
+			catch (Exception ex)
+			{
+				Log.Write(ex);
+			}
+		}
+		return IsRunning();
+	}
+
+	// Only processes with this exact name in this session; never a name prefix.
+	private static List<(Process Process, string Path)> OtherCopies()
+	{
+		var copies = new List<(Process, string)>();
+		using var current = Process.GetCurrentProcess();
+		foreach (var process in Process.GetProcessesByName("AxelIsland"))
+		{
+			string path = process.Id == current.Id || process.SessionId != current.SessionId ? null : PathOf(process.Id);
+			if (path != null) copies.Add((process, path));
+			else process.Dispose();
+		}
+		return copies;
+	}
+
+	private static string VersionOf(string path)
+	{
+		try
+		{
+			// ProductVersion may carry a "+commit" suffix.
+			return FileVersionInfo.GetVersionInfo(path).ProductVersion?.Split('+')[0];
+		}
+		catch (IOException)
+		{
+			return null;
+		}
+	}
+
+	internal static void RequestShow()
+	{
 		try
 		{
 			Directory.CreateDirectory(Settings.Dir);
 			File.WriteAllText(Flag, "1");
 		}
-		catch
+		catch (Exception ex)
 		{
-			return false;
-		}
-		bool flag = list.Any(delegate(Process p)
-		{
-			try
-			{
-				return (DateTime.Now - p.StartTime).TotalSeconds < 40.0;
-			}
-			catch
-			{
-				return false;
-			}
-		});
-		DateTime dateTime = DateTime.UtcNow.AddSeconds(flag ? 30 : 10);
-		while (DateTime.UtcNow < dateTime)
-		{
-			if (!File.Exists(Flag))
-			{
-				return true;
-			}
-			if (list.All(Gone))
-			{
-				break;
-			}
-			Thread.Sleep(150);
-		}
-		try
-		{
-			File.Delete(Flag);
-		}
-		catch
-		{
-		}
-		foreach (Process item in list.Where((Process p) => !Gone(p)))
-		{
-			try
-			{
-				item.Kill();
-				item.WaitForExit(4000);
-				Log.Write("startup: остров завис и не отвечал, закрыл его и запускаю заново");
-			}
-			catch (Exception ex)
-			{
-				Log.Write("startup: зависший остров не закрылся: " + ex.Message);
-			}
-		}
-		return false;
-	}
-
-	private static bool Gone(Process p)
-	{
-		try
-		{
-			return p.HasExited;
-		}
-		catch
-		{
-			return PathOf(p.Id) == null;
+			Log.Write(ex);
 		}
 	}
 

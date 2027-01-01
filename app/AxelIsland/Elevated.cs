@@ -78,7 +78,7 @@ public static class Elevated
 		{
 			try
 			{
-				if (Mutex.TryOpenExisting("AxelIsland.SingleInstance", out Mutex result))
+				if (Mutex.TryOpenExisting(StartGuard.InstanceName, out Mutex result))
 				{
 					result.Dispose();
 					return true;

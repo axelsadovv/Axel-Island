@@ -44,7 +44,8 @@ public sealed class TrayIcon : IDisposable
 		};
 		contextMenuStrip.Items.Add(Loc.T("Настройки"), null, delegate
 		{
-			Hub.Island.OpenSettings(null);
+			// Let the native tray menu finish closing before activating a WPF window.
+			System.Windows.Application.Current.Dispatcher.BeginInvoke(() => Hub.Island.OpenSettings(null));
 		});
 		contextMenuStrip.Items.Add(Loc.T("Скопировать отчёт об ошибке"), null, delegate
 		{
@@ -73,17 +74,19 @@ public sealed class TrayIcon : IDisposable
 	{
 		try
 		{
-			return Icon.ExtractAssociatedIcon(Environment.ProcessPath) ?? SystemIcons.Application;
+			return Icon.ExtractAssociatedIcon(Environment.ProcessPath) ?? (Icon)SystemIcons.Application.Clone();
 		}
 		catch
 		{
-			return SystemIcons.Application;
+			return (Icon)SystemIcons.Application.Clone();
 		}
 	}
 
 	public void Dispose()
 	{
 		_ni.Visible = false;
+		_ni.ContextMenuStrip?.Dispose();
+		_ni.Icon?.Dispose();
 		_ni.Dispose();
 	}
 }

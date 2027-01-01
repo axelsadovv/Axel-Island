@@ -93,7 +93,6 @@ public static class SliderDrag
 			Slider drag = _drag;
 			_drag = null;
 			drag.ReleaseMouseCapture();
-			e.Handled = true;
 		}
 	}
 }

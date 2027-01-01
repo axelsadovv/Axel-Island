@@ -455,9 +455,9 @@ public sealed class DesktopSnowWindow : Window
 
 	private Geometry _deskClip;
 
-	private static DesktopSnowWindow _current;
+	private static volatile DesktopSnowWindow _current;
 
-	private static readonly List<DesktopSnowWindow> _alive = new List<DesktopSnowWindow>();
+	private static volatile bool _closing;
 
 	private static volatile bool _wanted;
 
@@ -475,7 +475,7 @@ public sealed class DesktopSnowWindow : Window
 
 	private static double _shownScale = 1.0;
 
-	private static bool _follow;
+	private static DispatcherTimer _restartTimer;
 
 	private double _groundY;
 
@@ -507,7 +507,7 @@ public sealed class DesktopSnowWindow : Window
 
 	private bool _flyout;
 
-	private bool _placed;
+	private volatile bool _placed;
 
 	private bool _widgetMoved;
 
@@ -650,79 +650,88 @@ public sealed class DesktopSnowWindow : Window
 		}
 	}
 
+	// Lifecycle requests run on the island dispatcher. Keep the worker reserved
+	// until its dispatcher exits, including the time before the HWND exists.
 	public static void Start()
 	{
 		_wanted = true;
-		if (_thread != null || _wantPaused)
+		if (_thread != null || _wantPaused || _restartTimer != null)
 		{
 			return;
 		}
 		if (_ownTimer == null)
 		{
-			_ownTimer = new DispatcherTimer
-			{
-				Interval = TimeSpan.FromMilliseconds(500L)
-			};
-			_ownTimer.Tick += delegate
-			{
-				CollectOwn();
-			};
-			if (!_follow)
-			{
-				_follow = true;
-				Settings.Changed += ScreenChanged;
-			}
+			_ownTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+			_ownTimer.Tick += (_, _) => CollectOwn();
+			Settings.Changed += ScreenChanged;
 		}
 		_ownTimer.Start();
 		CollectOwn();
-		Thread thread = new Thread((ThreadStart)delegate
+		Dispatcher owner = Dispatcher.CurrentDispatcher;
+		_closing = false;
+		_thread = new Thread(() => RunSnow(owner)) { IsBackground = true, Name = "Snow" };
+		_thread.SetApartmentState(ApartmentState.STA);
+		_thread.Start();
+	}
+
+	private static void RunSnow(Dispatcher owner)
+	{
+		bool failed = false;
+		try
 		{
-			try
+			if (_closing)
 			{
-				DesktopSnowWindow desktopSnowWindow = new DesktopSnowWindow();
-				desktopSnowWindow.Closed += delegate
+				return;
+			}
+			var window = new DesktopSnowWindow();
+			_current = window;
+			if (_closing)
+			{
+				window.Close();
+				return;
+			}
+			window.Closed += (_, _) => window.Dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+			window.Show();
+			Dispatcher.Run();
+		}
+		catch (Exception ex)
+		{
+			failed = true;
+			Log.Write("snow: " + ex.Message);
+		}
+		finally
+		{
+			_current = null;
+			Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+			if (!owner.HasShutdownStarted)
+			{
+				owner.BeginInvoke((Action)delegate
 				{
-					Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
-				};
-				desktopSnowWindow.Show();
-				Dispatcher.Run();
+					_thread = null;
+					_ownTimer.Stop();
+					if (_wanted && (!failed || _closing) && !owner.HasShutdownStarted)
+					{
+						Start();
+					}
+				});
 			}
-			catch (Exception ex)
-			{
-				Log.Write("snow: " + ex.Message);
-			}
-		});
-		thread.IsBackground = true;
-		thread.Name = "Snow";
-		thread.SetApartmentState(ApartmentState.STA);
-		_thread = thread;
-		thread.Start();
+		}
 	}
 
 	public static void Stop()
 	{
 		_wanted = false;
-		_thread = null;
+		_screenDirty = false;
 		_ownTimer?.Stop();
-		DesktopSnowWindow[] array;
-		lock (_alive)
+		_restartTimer?.Stop();
+		_restartTimer = null;
+		if (_thread == null || _closing)
 		{
-			array = _alive.ToArray();
+			return;
 		}
-		DesktopSnowWindow[] array2 = array;
-		foreach (DesktopSnowWindow w in array2)
-		{
-			try
-			{
-				w.Dispatcher.BeginInvoke((Action)delegate
-				{
-					w.Close();
-				});
-			}
-			catch
-			{
-			}
-		}
+		_closing = true;
+		DesktopSnowWindow window = _current;
+		window?.Dispatcher.BeginInvoke(new Action(window.Close));
 	}
 
 	public static void SaveNow()
@@ -745,16 +754,16 @@ public sealed class DesktopSnowWindow : Window
 		{
 			_ownTimer?.Stop();
 		}
-		else if (!p && wantPaused && _wanted && _thread != null)
+		else if (!p && wantPaused && _wanted && _thread != null && !_closing)
 		{
 			_ownTimer?.Start();
 			CollectOwn();
 		}
 		DesktopSnowWindow w = _current;
-		w?.Dispatcher.BeginInvoke((Action)delegate
+		if (w != null && p != wantPaused && !_closing)
 		{
-			w.SetPaused(p);
-		});
+			w.Dispatcher.BeginInvoke((Action)(() => w.SetPaused(_wantPaused)));
+		}
 		if (!p && _wanted && _thread == null)
 		{
 			Start();
@@ -767,11 +776,11 @@ public sealed class DesktopSnowWindow : Window
 
 	public static void ScreenChanged()
 	{
-		if (!_wanted || _thread == null)
+		if (!_wanted || _thread == null || _closing)
 		{
 			return;
 		}
-		if (_wantPaused)
+		if (_wantPaused || _current?._placed != true)
 		{
 			_screenDirty = true;
 			return;
@@ -783,19 +792,17 @@ public sealed class DesktopSnowWindow : Window
 		}
 		Stop();
 		_wanted = true;
-		DispatcherTimer t = new DispatcherTimer
+		_restartTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
+		_restartTimer.Tick += (_, _) =>
 		{
-			Interval = TimeSpan.FromMilliseconds(800L)
-		};
-		t.Tick += delegate
-		{
-			t.Stop();
-			if (_wanted && !_wantPaused && _thread == null)
+			_restartTimer.Stop();
+			_restartTimer = null;
+			if (_wanted)
 			{
 				Start();
 			}
 		};
-		t.Start();
+		_restartTimer.Start();
 	}
 
 	internal static bool Follow()
@@ -1074,15 +1081,6 @@ public sealed class DesktopSnowWindow : Window
 
 	public DesktopSnowWindow()
 	{
-		Thread mine = Thread.CurrentThread;
-		if (_thread == mine || _thread == null)
-		{
-			_current = this;
-		}
-		lock (_alive)
-		{
-			_alive.Add(this);
-		}
 		base.WindowStyle = WindowStyle.None;
 		base.AllowsTransparency = !_gpu;
 		base.Background = (_gpu ? System.Windows.Media.Brushes.Transparent : null);
@@ -1112,18 +1110,8 @@ public sealed class DesktopSnowWindow : Window
 				{
 					Log.Write($"snow gpu: {flag} {num2:X}, рисую по-старому");
 					_gpuFailed = true;
-					base.Dispatcher.BeginInvoke((Action)delegate
-					{
-						Close();
-						System.Windows.Application.Current?.Dispatcher.BeginInvoke((Action)delegate
-						{
-							if (_wanted)
-							{
-								_thread = null;
-								Start();
-							}
-						});
-					});
+					// RunSnow restarts with the software fallback after shutdown.
+					base.Dispatcher.BeginInvoke(new Action(Close));
 				}
 			}
 			Rectangle rectangle = (_shownOn = IslandWindow.IslandScreen.Bounds);
@@ -1151,24 +1139,13 @@ public sealed class DesktopSnowWindow : Window
 			{
 				SetPaused(p: true);
 			}
-			if (!_wanted || _thread != mine)
-			{
-				Close();
-			}
+			System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(ScreenChanged));
 		};
 		base.Closed += delegate
 		{
 			_t.Stop();
 			Release();
 			SaveDrift();
-			lock (_alive)
-			{
-				_alive.Remove(this);
-				if (_current == this)
-				{
-					_current = _alive.LastOrDefault();
-				}
-			}
 		};
 		_t.Tick += delegate
 		{

@@ -2684,5 +2684,12 @@
   "Не удалось загрузить FFmpeg.": "Could not download FFmpeg.",
   "Скопировать отчёт об ошибке": "Copy error report",
   "Скопирует сведения для диагностики": "Copies diagnostic information",
-  "Копия сохранена на рабочем столе": "A copy was saved to your desktop"
+  "Копия сохранена на рабочем столе": "A copy was saved to your desktop",
+  "Справа — как у вашего монитора ({0} Гц), так плавнее всего. Если остров грузит компьютер, поставьте 60 или 30.": "The right end matches your monitor ({0} Hz) and is the smoothest. If the island loads your computer, choose 60 or 30.",
+  "Остров и виджеты рисуются видеокартой: плавнее, особенно когда открыта игра или видео. Если остров пропал, мигает или не нажимается, выключите.": "The island and widgets are drawn by the graphics card: smoother, especially with a game or video open. Turn it off if the island disappears, flickers or ignores clicks.",
+  "Повышенный приоритет": "Higher priority",
+  "Windows отдаёт острову процессор раньше обычных программ: меньше рывков под нагрузкой.": "Windows gives the island the processor before ordinary apps: less stutter under load.",
+  "Тени": "Shadows",
+  "Волнистый край": "Wavy edge",
+  "Частота кадров, видеокарта, приоритет и тени меняются после перезапуска.": "Frame rate, graphics card, priority and shadows apply after a restart."
 }

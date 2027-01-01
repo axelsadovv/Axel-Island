@@ -393,10 +393,8 @@ public sealed class SoundRow : Grid
 					AppMixer.Set(entry, (float)sl.Value);
 				}
 			};
-			sl.PreviewMouseDown += delegate
-			{
-				_drag = true;
-			};
+			// SliderDrag marks the press handled, so a plain subscription would miss it.
+			sl.AddHandler(UIElement.PreviewMouseDownEvent, new MouseButtonEventHandler((_, _) => _drag = true), handledEventsToo: true);
 			sl.PreviewMouseUp += delegate
 			{
 				_drag = false;

@@ -904,7 +904,8 @@ public sealed class CalendarService
 
 	public async Task SyncIcs()
 	{
-		string text = (Settings.Current.CalendarIcs ?? "").Trim();
+		string url = (Settings.Current.CalendarIcs ?? "").Trim();
+		string text = url;
 		if (text.Length == 0)
 		{
 			_ics = new List<CalEvent>();
@@ -919,6 +920,7 @@ public sealed class CalendarService
 				text = "https://" + text.Substring(9);
 			}
 			List<CalEvent> list = ParseIcs(await Http.GetStringAsync(text));
+			if (url != (Settings.Current.CalendarIcs ?? "").Trim()) return;
 			foreach (CalEvent e in list)
 			{
 				CalEvent calEvent = _ics.FirstOrDefault((CalEvent x) => x.Start == e.Start && x.Title == e.Title);
@@ -933,6 +935,7 @@ public sealed class CalendarService
 		}
 		catch (Exception ex)
 		{
+			if (url != (Settings.Current.CalendarIcs ?? "").Trim()) return;
 			IcsStatus = "Не удалось загрузить календарь";
 			Log.Write("ics: " + ex.Message);
 		}

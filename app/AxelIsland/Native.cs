@@ -178,6 +178,44 @@ internal static class Native
 	public static extern bool GetWindowRect(IntPtr h, out RECT r);
 
 	[DllImport("user32.dll")]
+	public static extern bool IsWindowVisible(IntPtr h);
+
+	[DllImport("user32.dll")]
+	private static extern bool GetClientRect(IntPtr h, out RECT rect);
+
+	[DllImport("user32.dll")]
+	private static extern int MapWindowPoints(IntPtr from, IntPtr to, ref RECT rect, uint count);
+
+	[DllImport("dwmapi.dll")]
+	private static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out int value, int size);
+
+	// GetWindowRect includes the title bar and invisible resize borders.
+	// Use client coordinates mapped to physical screen pixels on the same monitor.
+	internal static bool IsFullscreenWindow(IntPtr window, IntPtr monitor)
+	{
+		const long Caption = 0x00C00000, ResizeFrame = 0x00040000, Maximized = 0x01000000, Minimized = 0x20000000;
+		long style = (long)GetWindowLongPtr(window, -16);
+		if ((style & Minimized) != 0 || !IsWindowVisible(window) ||
+			((style & Maximized) != 0 && ((style & Caption) == Caption || (style & ResizeFrame) != 0)))
+		{
+			return false;
+		}
+		MONITORINFO info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+		if (!GetMonitorInfo(monitor, ref info) || !GetClientRect(window, out RECT client))
+		{
+			return false;
+		}
+		MapWindowPoints(window, IntPtr.Zero, ref client, 2);
+		RECT screen = info.rcMonitor;
+		if (client.Left != screen.Left || client.Top != screen.Top || client.Right != screen.Right || client.Bottom != screen.Bottom)
+		{
+			return false;
+		}
+		const int Cloaked = 14;
+		return DwmGetWindowAttribute(window, Cloaked, out int cloaked, sizeof(int)) != 0 || cloaked == 0;
+	}
+
+	[DllImport("user32.dll")]
 	public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
 	[DllImport("user32.dll")]

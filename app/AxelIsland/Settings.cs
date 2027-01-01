@@ -491,7 +491,7 @@ public sealed class Settings
 
 	public bool BrowserHideNear { get; set; }
 
-	public bool HideInBrowser { get; set; } = true;
+	public bool HideInBrowser { get; set; }
 
 
 	public Dictionary<string, string> Hotkeys { get; set; } = new Dictionary<string, string>();
@@ -589,6 +589,10 @@ public sealed class Settings
 
 	public bool GpuRender { get; set; } = true;
 
+	public bool Shadows { get; set; } = true;
+
+	public bool HighPriority { get; set; }
+
 
 	public string PerchPet { get; set; } = "none";
 
@@ -625,7 +629,6 @@ public sealed class Settings
 			Current = new Settings();
 		}
 		Current.Scale = Math.Clamp(Current.Scale, 0.8, 1.3);
-		Current.HideInFullscreen = false;
 		PanelByDefault(Current);
 		if (Current.HolidayVersion < 1)
 		{

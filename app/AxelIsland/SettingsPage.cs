@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.CodeDom.Compiler;
 using System.Collections;
 using System.Collections.Generic;
@@ -102,11 +102,12 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 
 	private ConfigShare.Saved _cfgName;
 
-	private static readonly Dictionary<string, BitmapSource> _wallPrev = new Dictionary<string, BitmapSource>();
-
-	private static bool _liveHooked;
-
-	private static bool _libHooked;
+	private readonly Dictionary<string, BitmapSource> _wallPrev = new Dictionary<string, BitmapSource>();
+	private string _wallPalette;
+	private bool _voiceReady;
+	private int _micRequest;
+	private bool _revealMics;
+	private DispatcherOperation _pendingNavigation;
 
 	private string _capKey;
 
@@ -159,7 +160,6 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 	private readonly StackPanel _voiceLock = new StackPanel();
 
 
-	private bool _lockBtn;
 
 
 
@@ -1012,6 +1012,11 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		else if (s.WallMode == "theme")
 		{
 			ThemeDef themeDef = Wallpapers.Palette();
+			if (_wallPalette != themeDef.Id)
+			{
+				_wallPrev.Clear();
+				_wallPalette = themeDef.Id;
+			}
 			SmallHead(stackPanel2, "Рисунок");
 			WrapPanel wrapPanel = new WrapPanel
 			{
@@ -1135,34 +1140,6 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		}
 		else if (s.WallMode == "video")
 		{
-			if (!_liveHooked)
-			{
-				_liveHooked = true;
-				LiveWall.Changed += delegate
-				{
-					base.Dispatcher.BeginInvoke((Action)delegate
-					{
-						if (Settings.Current.WallMode == "video" && base.IsVisible)
-						{
-							RebuildExtra();
-						}
-					});
-				};
-			}
-			if (!_libHooked)
-			{
-				_libHooked = true;
-				LiveWallLibrary.Changed += delegate
-				{
-					base.Dispatcher.BeginInvoke((Action)delegate
-					{
-						if (Settings.Current.WallMode == "video" && base.IsVisible)
-						{
-							RebuildExtra();
-						}
-					});
-				};
-			}
 			WrapPanel wrapPanel3 = new WrapPanel
 			{
 				Margin = new Thickness(0.0, 0.0, 0.0, 4.0)
@@ -1806,6 +1783,8 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		Hint(p, "Это живое превью: меняете настройку — сразу видно, как выглядит остров.");
 		Section(p, "ТЕМА");
 		BuildThemes();
+		BuildGlows();
+		BuildMaterials();
 		Adopt(p, Themes);
 		Adopt(p, Materials);
 		Section(p, "ЦВЕТ ОСТРОВА");
@@ -1913,6 +1892,8 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 
 	private void BuildCharPanel(StackPanel p)
 	{
+		BuildChars();
+		BuildEmotions();
 		Section(p, "КТО ЖИВЁТ В ПИЛЮЛЕ");
 		Adopt(p, CharGrid);
 		Settings s = Settings.Current;
@@ -2281,6 +2262,31 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		}
 	}
 
+	private void BuildRenderOptions(StackPanel p, Settings s)
+	{
+		int hz = Perf.MonitorHz();
+		int max = Math.Max(30, hz);
+		Hint(p, "Частота кадров");
+		SliderRow(p, 30.0, max, 5.0, (s.FpsLimit <= 0) ? max : Math.Min(s.FpsLimit, max), v => v >= max ? Loc.T("макс") + " · " + hz : ((int)v).ToString(), null, v =>
+		{
+			s.FpsLimit = v >= max ? 0 : (int)v;
+		});
+		Hint(p, string.Format(Loc.T("Справа — как у вашего монитора ({0} Гц), так плавнее всего. Если остров грузит компьютер, поставьте 60 или 30."), hz));
+		Switch(p, "Отрисовка через видеокарту", s.GpuRender, v => s.GpuRender = v);
+		Hint(p, "Остров и виджеты рисуются видеокартой: плавнее, особенно когда открыта игра или видео. Если остров пропал, мигает или не нажимается, выключите.");
+		Switch(p, "Повышенный приоритет", s.HighPriority, v => s.HighPriority = v);
+		Hint(p, "Windows отдаёт острову процессор раньше обычных программ: меньше рывков под нагрузкой.");
+		Switch(p, "Тени", s.Shadows, v => s.Shadows = v);
+		Switch(p, "Волнистый край", s.LiquidEdge, v => s.LiquidEdge = v);
+		Switch(p, "Снег на рабочем столе (окна и игры его закрывают)", s.ScreenSnow, v => s.ScreenSnow = v);
+		Hint(p, "Частота кадров, видеокарта, приоритет и тени меняются после перезапуска.");
+		Btn(p, "Перезапустить остров", (_, _) =>
+		{
+			Settings.Save();
+			App.Restart();
+		}, "AccentBrush");
+	}
+
 	private void BuildSystemPanel(StackPanel p)
 	{
 		Settings s = Settings.Current;
@@ -2323,6 +2329,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 			button.Margin = new Thickness(0.0, 6.0, 0.0, 10.0);
 			p.Children.Add(button);
 		}
+		BuildRenderOptions(p, s);
 		Section(p, "НА ВЕСЬ ЭКРАН");
 		Choice(p, s.ShowInFullscreen ? "show" : "hide", delegate(string v)
 		{
@@ -2467,23 +2474,6 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		{
 			Adopt(stackPanel, el3);
 		}
-		Section(stackPanel, "ЧАСТОТА КАДРОВ");
-		int hz = Perf.MonitorHz();
-		int maxV = Math.Max(30, hz);
-		SliderRow(stackPanel, 30.0, maxV, 5.0, (s.FpsLimit <= 0) ? maxV : Math.Min(s.FpsLimit, maxV), (double v) => (!(v >= (double)maxV)) ? ((int)v).ToString() : (Loc.T("макс") + " · " + hz), null, delegate(double v)
-		{
-			s.FpsLimit = ((!(v >= (double)maxV)) ? ((int)v) : 0);
-		});
-		Hint(stackPanel, string.Format(Loc.T("Справа — как у вашего монитора ({0} Гц), так плавнее всего. Если остров грузит компьютер, поставьте 60 или 30. Меняется после перезапуска."), hz));
-		Switch(stackPanel, "Отрисовка через видеокарту", s.GpuRender, delegate(bool v)
-		{
-			s.GpuRender = v;
-		});
-		Hint(stackPanel, "Остров и виджеты рисуются видеокартой: плавнее, особенно когда открыта игра или видео. Если остров пропал, мигает или не нажимается, выключите. Меняется после перезапуска.");
-		Btn(stackPanel, "Перезапустить остров", delegate
-		{
-			App.Restart();
-		}, "AccentBrush");
 		Section(stackPanel, "ДАННЫЕ");
 		Btn(stackPanel, "Открыть папку с данными", delegate
 		{
@@ -3117,6 +3107,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 
 	private void ShowExtra(string id)
 	{
+		CancelPendingActions();
 		DisarmReset();
 		_extraId = id;
 		UIElement[] array = new UIElement[6] { PanelLook, PanelBehavior, PanelNotify, PanelAbout, PanelChar, PanelVoice };
@@ -3135,7 +3126,6 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		{
 			double verticalOffset = Scroll.VerticalOffset;
 			PanelExtra.Children.Clear();
-			_lockBtn = false;
 			value.Item2(PanelExtra);
 			Cardify(PanelExtra);
 			StyleMore(PanelExtra);
@@ -3890,6 +3880,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		string text = SearchBox.Text.Trim();
 		if (text.Length == 0)
 		{
+			SearchResults.Children.Clear();
 			SearchResults.Visibility = Visibility.Collapsed;
 			NavList.Visibility = Visibility.Visible;
 			return;
@@ -3970,6 +3961,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		List<Hit> list = new List<Hit>();
 		try
 		{
+			EnsureVoiceContent();
 			Walk("voice", NavTitle(NavVoice), PanelVoice);
 		}
 		catch (Exception ex)
@@ -4346,10 +4338,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		}
 		if (h.Card != null && !(h.PageTitle == "Раздел"))
 		{
-			base.Dispatcher.BeginInvoke((Action)delegate
-			{
-				Highlight(h.Card);
-			}, DispatcherPriority.Loaded);
+			AfterNavigation(() => Highlight(h.Card));
 		}
 	}
 
@@ -4549,7 +4538,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		}
 		void SetFromMouse(System.Windows.Input.MouseEventArgs e)
 		{
-			if (sl.Template?.FindName("PART_Track", sl) is Track { ActualWidth: 0 } track)
+			if (sl.Template?.FindName("PART_Track", sl) is Track { ActualWidth: > 0 } track)
 			{
 				double num = track.ValueFromPoint(e.GetPosition(track));
 				num = Math.Clamp(Math.Round((num - min) / step) * step + min, min, max);
@@ -4832,25 +4821,14 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		{
 			array[i].Visibility = Visibility.Collapsed;
 		}
-		InitWake();
-		InitMine();
-		InitVoiceMore();
-		BuildVoiceHelp();
 	}
 
 	public void OnShown()
 	{
 		_index = null;
 		Load();
-		if (Hub.DebugNav != null)
-		{
-			OpenNav(Hub.DebugNav);
-		}
-		StackPanel[] array = new StackPanel[4] { PanelVoice, _wakeBox, _mineBox, DictateBox };
-		foreach (StackPanel p in array)
-		{
-			Cardify(p);
-		}
+		LiveWall.Changed += RefreshWallpaper;
+		LiveWallLibrary.Changed += RefreshWallpaper;
 		string stest = Environment.GetEnvironmentVariable("AXELISLAND_SEARCHTEST");
 		if (App.TestMode && !string.IsNullOrEmpty(stest))
 		{
@@ -4896,8 +4874,63 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 
 	public void OnHidden()
 	{
+		LiveWall.Changed -= RefreshWallpaper;
+		LiveWallLibrary.Changed -= RefreshWallpaper;
+		WakeWord.StatusChanged -= ShowWakeState;
+		GameHud.EditChanged -= HudChanged;
+		CancelPendingActions();
 		_index = null;
 		DisarmReset();
+		if (ThemeManager.PreviewId != null || ThemeManager.PreviewColor != null)
+		{
+			ThemeManager.PreviewId = ThemeManager.PreviewColor = null;
+			ThemeManager.Apply();
+		}
+	}
+
+	private void RefreshWallpaper()
+	{
+		Dispatcher.BeginInvoke(() =>
+		{
+			if (IsVisible && _extraId == "desktop" && Settings.Current.WallMode == "video")
+			{
+				RebuildExtra();
+			}
+		});
+	}
+
+	private void CancelPendingActions()
+	{
+		_pendingNavigation?.Abort();
+		_pendingNavigation = null;
+		_revealMics = false;
+		_micRequest++;
+		if (_capKey != null)
+		{
+			EndCapture();
+		}
+	}
+
+	private void EnsureVoiceContent()
+	{
+		if (_voiceReady)
+		{
+			return;
+		}
+		InitWake();
+		InitMine();
+		InitVoiceMore();
+		BuildVoiceHelp();
+		BuildDictate();
+		BuildWake();
+		BuildMine();
+		UpdateVoice();
+		Cardify(PanelVoice);
+		Cardify(_wakeBox);
+		Cardify(_mineBox);
+		Cardify(DictateBox);
+		WakeWord.StatusChanged += ShowWakeState;
+		_voiceReady = true;
 	}
 
 	private void Load()
@@ -4917,23 +4950,17 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		CbVoice.IsChecked = current.VoiceEnabled;
 		CbVoice.Content = "Слушать по " + Hotkeys.Text("voice");
 		VoiceHelpHint.Text = string.Format(Loc.T("Зажмите {0}, скажите и отпустите. Или позовите остров по имени, если включили это выше. Работает без интернета."), Hotkeys.Text("voice"));
-		BuildDictate();
-		BuildWake();
-		BuildMine();
-		BuildStandBy();
-		UpdateVoice();
+		if (_voiceReady)
+		{
+			BuildDictate();
+			BuildWake();
+			BuildMine();
+			UpdateVoice();
+		}
 		CbCalls.IsChecked = current.CallIsland;
 		CbPauseCall.IsChecked = current.PauseOnCall;
 		VpnBox.Text = current.VpnApp;
-		BuildChars();
-		BuildEmotions();
-		BuildGames();
-		BuildMuted();
 		CityBox.Text = current.City;
-		BuildThemes();
-		BuildGlows();
-		BuildMaterials();
-		BuildHidden();
 		_loading = false;
 	}
 
@@ -4941,10 +4968,12 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 	{
 		if (PanelLook != null)
 		{
+			CancelPendingActions();
 			DisarmReset();
 			if (PanelExtra != null && !_extra.Values.Any(((System.Windows.Controls.RadioButton nav, Action<StackPanel> build) v) => v.nav.IsChecked.GetValueOrDefault()))
 			{
 				PanelExtra.Visibility = Visibility.Collapsed;
+				PanelExtra.Children.Clear();
 				_extraId = null;
 			}
 			PanelLook.Visibility = ((!NavLook.IsChecked.GetValueOrDefault()) ? Visibility.Collapsed : Visibility.Visible);
@@ -4955,7 +4984,9 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 			PanelVoice.Visibility = ((!NavVoice.IsChecked.GetValueOrDefault()) ? Visibility.Collapsed : Visibility.Visible);
 			if (NavVoice.IsChecked.GetValueOrDefault())
 			{
+				EnsureVoiceContent();
 				UpdateVoice();
+				RefreshMics();
 			}
 			if (NavNotify.IsChecked.GetValueOrDefault())
 			{
@@ -5031,7 +5062,6 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 			{
 				border.Child = border2;
 			}
-			bool flag2 = false;
 			TextBlock textBlock = new TextBlock
 			{
 				Text = t.Name,
@@ -5189,32 +5219,31 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 
 	public void OpenNav(string nav)
 	{
+		_pendingNavigation?.Abort();
+		_revealMics = false;
+		SearchBox.Clear();
 		switch (nav)
 		{
 		case "voice":
 			NavVoice.IsChecked = true;
+			Scroll.ScrollToTop();
 			return;
 		case "commands":
 			NavVoice.IsChecked = true;
-			base.Dispatcher.BeginInvoke((Action)delegate
-			{
-				VoiceHelpHint.BringIntoView(new Rect(0.0, -50.0, 10.0, 480.0));
-			}, DispatcherPriority.Loaded);
+			AfterNavigation(() => VoiceHelpHint.BringIntoView(new Rect(0.0, -50.0, 10.0, 480.0)));
 			return;
 		case "mycommands":
 			NavVoice.IsChecked = true;
-			base.Dispatcher.BeginInvoke((Action)delegate
-			{
-				_mineBox.BringIntoView();
-			}, DispatcherPriority.Loaded);
+			AfterNavigation(() => _mineBox.BringIntoView());
 			return;
 		case "mic":
 			ExpandMore("voice");
 			NavVoice.IsChecked = true;
-			base.Dispatcher.BeginInvoke((Action)delegate
+			_revealMics = MicChips.Children.Count == 0;
+			if (!_revealMics)
 			{
-				MicChips.BringIntoView();
-			}, DispatcherPriority.Loaded);
+				AfterNavigation(() => MicChips.BringIntoView());
+			}
 			return;
 		}
 		string text = MapNav(nav ?? "island");
@@ -5229,20 +5258,26 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		if (nav == "vpn")
 		{
 			VpnBox.Tag = Loc.T("Не нашёл VPN сам. Впишите название, как в меню Пуск, например Happ");
-			base.Dispatcher.BeginInvoke((Action)delegate
+			AfterNavigation(() =>
 			{
 				VpnBox.BringIntoView();
 				VpnBox.Focus();
-			}, DispatcherPriority.Loaded);
+			});
 		}
 		else if (nav == "city")
 		{
-			base.Dispatcher.BeginInvoke((Action)delegate
+			AfterNavigation(() =>
 			{
 				CityBox.BringIntoView();
 				CityBox.Focus();
-			}, DispatcherPriority.Loaded);
+			});
 		}
+	}
+
+	private void AfterNavigation(Action action)
+	{
+		_pendingNavigation?.Abort();
+		_pendingNavigation = Dispatcher.BeginInvoke(action, DispatcherPriority.Loaded);
 	}
 
 	private void BuildVoiceHelp()
@@ -5335,13 +5370,26 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		VoiceStatus.Text = (modelReady ? "Готово к работе · без интернета" : "Нужно один раз скачать распознавание речи");
 		VoiceDownload.Visibility = (modelReady ? Visibility.Collapsed : Visibility.Visible);
 		VoiceTryBtn.Visibility = ((!modelReady) ? Visibility.Collapsed : Visibility.Visible);
-		BuildMics();
 	}
 
-	private void BuildMics()
+	private async void RefreshMics()
+	{
+		int request = ++_micRequest;
+		var devices = await Task.Run(VoiceService.Mics);
+		if (request == _micRequest && NavVoice.IsChecked == true)
+		{
+			BuildMics(devices);
+			if (_revealMics)
+			{
+				_revealMics = false;
+				AfterNavigation(() => MicChips.BringIntoView());
+			}
+		}
+	}
+
+	private void BuildMics(List<(string Id, string Name)> list)
 	{
 		MicChips.Children.Clear();
-		List<(string, string)> list = VoiceService.Mics();
 		string cur = Settings.Current.MicId ?? "";
 		if (cur != "" && !list.Any<(string, string)>(((string Id, string Name) m) => m.Id == cur))
 		{
@@ -5358,7 +5406,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 			{
 				Settings.Current.MicId = id;
 				Settings.Save();
-				BuildMics();
+				BuildMics(list);
 			});
 			button.Margin = new Thickness(0.0, 0.0, 6.0, 6.0);
 			button.ToolTip = text;
@@ -5373,17 +5421,14 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 	private void InitWake()
 	{
 		PanelVoice.Children.Insert(PanelVoice.Children.IndexOf(DictateBox), _wakeBox);
-		WakeWord.StatusChanged += delegate
-		{
-			if (_wakeState != null)
-			{
-				ShowWakeState();
-			}
-		};
 	}
 
 	private void ShowWakeState()
 	{
+		if (_wakeState == null)
+		{
+			return;
+		}
 		_wakeState.Text = Loc.T(WakeWord.Status);
 		_wakeState.Visibility = ((!Settings.Current.WakeWord || !(WakeWord.Status != "")) ? Visibility.Collapsed : Visibility.Visible);
 	}
@@ -5706,7 +5751,7 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 	{
 		base.Dispatcher.BeginInvoke((Action)delegate
 		{
-			if (base.IsLoaded)
+			if (IsVisible && _extraId == "games")
 			{
 				BuildHud(Settings.Current.GameMode == "corner");
 			}
@@ -5994,23 +6039,27 @@ public partial class SettingsPage : System.Windows.Controls.UserControl, IIsland
 		Running.Children.Clear();
 		try
 		{
-			foreach (string item in (from n in (from p in Process.GetProcesses().Where(delegate(Process p)
+			var apps = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+			foreach (Process process in Process.GetProcesses())
+			{
+				using (process)
+				{
+					try
 					{
-						try
+						if (process.MainWindowHandle != IntPtr.Zero && !string.IsNullOrEmpty(process.MainWindowTitle))
 						{
-							return p.MainWindowHandle != IntPtr.Zero && !string.IsNullOrEmpty(p.MainWindowTitle);
+							apps.Add(process.ProcessName);
 						}
-						catch
-						{
-							return false;
-						}
-					})
-					select p.ProcessName into n
-					where !n.Equals("AxelIsland", StringComparison.OrdinalIgnoreCase) && !n.Equals("explorer", StringComparison.OrdinalIgnoreCase) && !n.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase)
-					select n).Distinct<string>(StringComparer.OrdinalIgnoreCase)
-				where !Settings.Current.HiddenApps.Contains<string>(n, StringComparer.OrdinalIgnoreCase)
-				orderby n
-				select n).Take(14))
+					}
+					catch
+					{
+						// A process may exit before its window can be queried.
+					}
+				}
+			}
+			apps.ExceptWith(new[] { "AxelIsland", "explorer", "TextInputHost" });
+			apps.ExceptWith(Settings.Current.HiddenApps);
+			foreach (string item in apps.Take(14))
 			{
 				System.Windows.Controls.Button button = new System.Windows.Controls.Button
 				{

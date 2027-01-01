@@ -72,7 +72,12 @@ public sealed class Mascot : Grid
 		base.Children.Add(_char);
 		base.Background = Brushes.Transparent;
 		Apply();
-		Settings.Changed += Apply;
+		Loaded += (_, _) =>
+		{
+			Settings.Changed += Apply;
+			Apply();
+		};
+		Unloaded += (_, _) => Settings.Changed -= Apply;
 	}
 
 	private void Apply()

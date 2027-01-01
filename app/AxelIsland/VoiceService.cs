@@ -172,11 +172,15 @@ public sealed class VoiceService
 		List<(string, string)> list = new List<(string, string)>();
 		try
 		{
-			foreach (MMDevice item in new MMDeviceEnumerator().EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+			using var enumerator = new MMDeviceEnumerator();
+			foreach (MMDevice item in enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
 			{
 				try
 				{
-					list.Add((item.ID, item.FriendlyName));
+					using (item)
+					{
+						list.Add((item.ID, item.FriendlyName));
+					}
 				}
 				catch
 				{
@@ -715,7 +719,23 @@ public sealed class VoiceService
 				value.To.Add(progress);
 			}
 			_loads[path] = value;
-			return value.Work = DownloadCore(urls, path, size, sha, value);
+			return value.Work = RunDownload(value);
+		}
+
+		async Task<bool> RunDownload(Load load)
+		{
+			try
+			{
+				return await DownloadCore(urls, path, size, sha, load);
+			}
+			finally
+			{
+				// Progress callbacks may reference a settings window that has since closed.
+				lock (_loads)
+				{
+					_loads.Remove(path);
+				}
+			}
 		}
 	}
 

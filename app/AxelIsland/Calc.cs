@@ -25,6 +25,10 @@ public static class Calc
 		{
 			return null;
 		}
+		catch (DivideByZeroException)
+		{
+			return null;
+		}
 		bool Eat(char c)
 		{
 			Skip();

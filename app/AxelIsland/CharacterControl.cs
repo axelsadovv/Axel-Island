@@ -12,6 +12,11 @@ public sealed class CharacterControl : FrameworkElement
 {
 	private CharacterDef _def;
 
+	private (int x, int top, int bottom)[] _eyes;
+	private int _hatRow;
+	private int _hatLeft;
+	private int _hatRight;
+
 	private readonly double _px;
 
 	private readonly Dictionary<Color, SolidColorBrush> _brushes = new Dictionary<Color, SolidColorBrush>();
@@ -101,8 +106,39 @@ public sealed class CharacterControl : FrameworkElement
 		}
 		set
 		{
-			_def = Characters.Find(value) ?? Characters.All[0];
+			var next = Characters.Find(value) ?? Characters.All[0];
+			if (_def != next)
+			{
+				_def = next;
+				PrepareSprite();
+			}
 			InvalidateVisual();
+		}
+	}
+
+	// Sprite rows stay constant while the eyes and mouth animate.
+	private void PrepareSprite()
+	{
+		var eyes = new List<(int x, int top, int bottom)>();
+		int width = _def.Rows.Max(row => row.Length);
+		for (int x = 0; x < width; x++)
+		{
+			int top = -1, bottom = -1;
+			for (int y = 0; y < _def.Rows.Length; y++)
+			{
+				if (_def.Rows[y].Length <= x || _def.Rows[y][x] != 'E') continue;
+				if (top < 0) top = y;
+				bottom = y;
+			}
+			if (top >= 0) eyes.Add((x, top, bottom));
+		}
+		_eyes = eyes.ToArray();
+		_hatRow = Array.FindIndex(_def.Rows, row => row.Any(pixel => pixel != '.'));
+		if (_hatRow >= 0)
+		{
+			string row = _def.Rows[_hatRow];
+			_hatLeft = row.IndexOf(row.First(pixel => pixel != '.'));
+			_hatRight = row.LastIndexOf(row.Last(pixel => pixel != '.'));
 		}
 	}
 
@@ -141,25 +177,9 @@ public sealed class CharacterControl : FrameworkElement
 		{
 			Tick();
 		};
-		base.Loaded += delegate
-		{
-			_anim.Start();
-		};
-		base.Unloaded += delegate
-		{
-			_anim.Stop();
-		};
-		base.IsVisibleChanged += delegate
-		{
-			if (base.IsVisible)
-			{
-				_anim.Start();
-			}
-			else
-			{
-				_anim.Stop();
-			}
-		};
+		Loaded += (_, _) => _anim.IsEnabled = IsVisible;
+		Unloaded += (_, _) => _anim.Stop();
+		IsVisibleChanged += (_, _) => _anim.IsEnabled = IsLoaded && IsVisible;
 	}
 
 	public void Look(double dx)
@@ -236,8 +256,12 @@ public sealed class CharacterControl : FrameworkElement
 			Kind = "cat";
 		}
 		CharacterDef def = _def;
+		bool showHat = HolidayLayer.HasHat && def.Id != "frost" && def.Id != "snowman" && _hatRow >= 0;
 		double px = _px;
 		double oy = 1.0 + ((_bob && !_typing && _emotion == Emotion.None) ? ((0.0 - px) * 0.5) : 0.0);
+		// Center the full sprite including the extra three rows of the hat.
+		// Walking characters keep their feet aligned with the ground.
+		if (showHat && !_feet) oy += 1.5 * px;
 		if (_emotion == Emotion.Angry)
 		{
 			oy += ((_frame % 2 == 0) ? 0.6 : (-0.6));
@@ -247,7 +271,6 @@ public sealed class CharacterControl : FrameworkElement
 		Color c2 = (def.Palette.TryGetValue(def.Under, out value) ? value : Colors.White);
 		Color value2;
 		Color c3 = (def.Palette.TryGetValue('E', out value2) ? value2 : Colors.Black);
-		List<(int x, int y)> list = new List<(int x, int y)>();
 		for (int i = 0; i < def.Rows.Length; i++)
 		{
 			for (int j = 0; j < def.Rows[i].Length; j++)
@@ -256,7 +279,6 @@ public sealed class CharacterControl : FrameworkElement
 				switch (c4)
 				{
 				case 'E':
-					list.Add((j, i));
 					Px(j, i, c2);
 					continue;
 				case '.':
@@ -268,41 +290,30 @@ public sealed class CharacterControl : FrameworkElement
 				}
 			}
 		}
-		if (Holiday.Active && Settings.Current.SantaHat && def.Id != "frost" && def.Id != "snowman")
+		if (showHat)
 		{
-			int num = Array.FindIndex(def.Rows, (string r) => r.Any((char ch2) => ch2 != '.'));
-			if (num >= 0)
+			int middle = (_hatLeft + _hatRight) / 2;
+			Color red = Color.FromRgb(0xE5, 0x39, 0x35);
+			Color shade = Color.FromRgb(0xB7, 0x1C, 0x1C);
+			Color fur = Color.FromRgb(0xF7, 0xF9, 0xFF);
+			Px(middle + 3, _hatRow - 3, fur);
+			Px(middle, _hatRow - 2, red);
+			Px(middle + 1, _hatRow - 2, red);
+			Px(middle + 2, _hatRow - 2, shade);
+			for (int x = middle - 2; x <= middle + 1; x++)
 			{
-				string obj = def.Rows[num];
-				int num2 = obj.IndexOf(obj.First((char ch2) => ch2 != '.'));
-				int num3 = obj.LastIndexOf(obj.Last((char ch2) => ch2 != '.'));
-				int num4 = (num2 + num3) / 2;
-				Color color = C("#E53935");
-				Color color2 = C("#B71C1C");
-				Color c5 = C("#F7F9FF");
-				Px(num4 + 3, num - 3, c5);
-				Px(num4, num - 2, color);
-				Px(num4 + 1, num - 2, color);
-				Px(num4 + 2, num - 2, color2);
-				for (int k = num4 - 2; k <= num4 + 1; k++)
-				{
-					Px(k, num - 1, (k == num4 + 1) ? color2 : color);
-				}
-				for (int l = Math.Max(num2, num4 - 3); l <= Math.Min(num3, num4 + 3); l++)
-				{
-					Px(l, num, c5);
-				}
+				Px(x, _hatRow - 1, x == middle + 1 ? shade : red);
+			}
+			for (int x = Math.Max(_hatLeft, middle - 3); x <= Math.Min(_hatRight, middle + 3); x++)
+			{
+				Px(x, _hatRow, fur);
 			}
 		}
-		List<(int, int, int)> list2 = (from e in list
-			group e by e.x into g
-			orderby g.Key
-			select (x: g.Key, top: g.Min(((int x, int y) v) => v.y), bottom: g.Max(((int x, int y) v) => v.y))).ToList();
 		Emotion emotion = _emotion;
 		bool flag = _blink || emotion == Emotion.Sleep || (_typing && _frame % 40 == 0);
 		int num5 = ((emotion == Emotion.None && !_typing) ? _lookX : 0);
-		Color color3 = C("#FF3B5C");
-		foreach (var item in list2)
+		Color color3 = Color.FromRgb(0xFF, 0x3B, 0x5C);
+		foreach (var item in _eyes)
 		{
 			var (num6, num7, num8) = item;
 			switch (emotion)
@@ -347,22 +358,22 @@ public sealed class CharacterControl : FrameworkElement
 			}
 			if (emotion == Emotion.Angry)
 			{
-				bool flag2 = item.Item1 == list2[0].Item1;
-				Px(num6, num7 - 1, C("#1B1B1F"));
-				Px(flag2 ? (num6 - 1) : (num6 + 1), num7 - 2, C("#1B1B1F"));
+				bool flag2 = item.Item1 == _eyes[0].x;
+				Px(num6, num7 - 1, Color.FromRgb(0x1B, 0x1B, 0x1F));
+				Px(flag2 ? (num6 - 1) : (num6 + 1), num7 - 2, Color.FromRgb(0x1B, 0x1B, 0x1F));
 			}
-			if (emotion == Emotion.Sad && item.Item1 == list2[0].Item1)
+			if (emotion == Emotion.Sad && item.Item1 == _eyes[0].x)
 			{
 				double num9 = (DateTime.Now - _emotionStart).TotalMilliseconds / 700.0 % 1.0;
-				dc.DrawEllipse(B(C("#5AC8FA")), null, new Point(ox + ((double)num6 + 0.5) * px, oy + ((double)num8 + 1.5 + num9 * 2.5) * px), px * 0.55, px * 0.75);
+				dc.DrawEllipse(B(Color.FromRgb(0x5A, 0xC8, 0xFA)), null, new Point(ox + ((double)num6 + 0.5) * px, oy + ((double)num8 + 1.5 + num9 * 2.5) * px), px * 0.55, px * 0.75);
 			}
 		}
-		if (emotion == Emotion.Cool && list2.Count > 0)
+		if (emotion == Emotion.Cool && _eyes.Length > 0)
 		{
-			int num10 = list2.First().Item1 - 1;
-			int num11 = list2.Last().Item1 + 1;
-			int num12 = list2.Min<(int, int, int)>(((int x, int top, int bottom) c) => c.top);
-			Color c6 = C("#0B0B0D");
+			int num10 = _eyes[0].x - 1;
+			int num11 = _eyes[^1].x + 1;
+			int num12 = _eyes.Min(eye => eye.top);
+			Color c6 = Color.FromRgb(0x0B, 0x0B, 0x0D);
 			for (int num13 = num10; num13 <= num11; num13++)
 			{
 				Px(num13, num12, c6);
@@ -373,7 +384,7 @@ public sealed class CharacterControl : FrameworkElement
 			Px(num11, num12 + 1, c6);
 			Px(num11 - 1, num12 + 1, c6);
 			Px(num11 - 2, num12 + 1, c6);
-			Px(num10 + 1, num12, C("#FFFFFF"));
+			Px(num10 + 1, num12, Color.FromRgb(0xFF, 0xFF, 0xFF));
 		}
 		double num14 = Math.Clamp((DateTime.Now - _emotionStart).TotalMilliseconds / 1400.0, 0.0, 1.0);
 		double num15 = ox + 12.0 * px;
@@ -398,13 +409,13 @@ public sealed class CharacterControl : FrameworkElement
 		case Emotion.Surprise:
 		{
 			double num17 = oy - px * 0.5;
-			dc.DrawRectangle(B(C("#FFD60A")), null, new Rect(num15 - px * 0.5, num17 - px * 2.5, px, px * 2.0));
-			dc.DrawRectangle(B(C("#FFD60A")), null, new Rect(num15 - px * 0.5, num17 - px * 0.2, px, px));
+			dc.DrawRectangle(B(Color.FromRgb(0xFF, 0xD6, 0x0A)), null, new Rect(num15 - px * 0.5, num17 - px * 2.5, px, px * 2.0));
+			dc.DrawRectangle(B(Color.FromRgb(0xFF, 0xD6, 0x0A)), null, new Rect(num15 - px * 0.5, num17 - px * 0.2, px, px));
 			break;
 		}
 		case Emotion.Sleep:
 		{
-			FormattedText formattedText = new FormattedText("z", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Black"), px * 3.2, B(C("#C9D4FF")), 1.0);
+			FormattedText formattedText = new FormattedText("z", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI Black"), px * 3.2, B(Color.FromRgb(0xC9, 0xD4, 0xFF)), 1.0);
 			dc.PushOpacity(1.0 - num14 * 0.5);
 			dc.DrawText(formattedText, new Point(num15 - px, num16 - px * 2.0));
 			dc.Pop();
@@ -423,12 +434,12 @@ public sealed class CharacterControl : FrameworkElement
 		}
 		if (_typing)
 		{
-			Color c8 = C("#C7CCD4");
-			Color c9 = C("#8A919C");
+			Color c8 = Color.FromRgb(0xC7, 0xCC, 0xD4);
+			Color c9 = Color.FromRgb(0x8A, 0x91, 0x9C);
 			double num24 = oy + 6.6 * px;
 			dc.DrawRoundedRectangle(B(c8), null, new Rect(ox + 1.2 * px, num24, 9.6 * px, 4.4 * px), px * 0.4, px * 0.4);
 			dc.DrawRectangle(B(c9), null, new Rect(ox + 0.4 * px, num24 + 4.2 * px, 11.2 * px, 0.8 * px));
-			Pen pen2 = new Pen(B(C("#D97757")), Math.Max(0.8, px * 0.35));
+			Pen pen2 = new Pen(B(Color.FromRgb(0xD9, 0x77, 0x57)), Math.Max(0.8, px * 0.35));
 			Point point = new Point(ox + 6.0 * px, num24 + 2.1 * px);
 			for (int num25 = 0; num25 < 4; num25++)
 			{
@@ -445,11 +456,6 @@ public sealed class CharacterControl : FrameworkElement
 		{
 			dc.DrawRectangle(B(c), null, new Rect(ox + (double)x * px, oy + (double)y * px, px * w + 0.01, px * h + 0.01));
 		}
-	}
-
-	private static Color C(string s)
-	{
-		return (Color)ColorConverter.ConvertFromString(s);
 	}
 
 	private void DrawHeart(DrawingContext dc, Point c, double s, Color color, double opacity)

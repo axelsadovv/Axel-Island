@@ -118,6 +118,8 @@ public static class Perf
 
 	public static bool Lite => Level >= 1;
 
+	public static bool NoShadows => Lite || !Settings.Current.Shadows;
+
 	public static double AnimK
 	{
 		get
@@ -153,9 +155,6 @@ public static class Perf
 		}
 		return TimeSpan.FromTicks(t.Ticks * 2);
 	}
-
-	[DllImport("psapi.dll")]
-	private static extern bool EmptyWorkingSet(IntPtr h);
 
 	[DllImport("kernel32.dll")]
 	private static extern IntPtr GetCurrentProcess();
@@ -277,6 +276,10 @@ public static class Perf
 		}
 		string text = Environment.GetEnvironmentVariable("AXELISLAND_PERF") ?? Settings.Current.EcoMode ?? "auto";
 		_auto = text == "auto";
+		if (Settings.Current.HighPriority)
+		{
+			RaisePriority();
+		}
 		Level = text switch
 		{
 			"off" => 0, 
@@ -290,26 +293,38 @@ public static class Perf
 			num2 = ((num2 > 0) ? Math.Min(num2, 30) : 30);
 		}
 		int num3 = MonitorHz();
+		// Without an override WPF animations run at 60 fps even on a faster monitor.
 		if (num2 <= 0 || num2 >= num3 - 2)
 		{
-			return;
+			num2 = num3;
 		}
 		int num4 = Math.Max(1, (int)Math.Round((double)num3 / (double)num2));
 		FrameMs = ((num4 <= 1) ? 0.0 : (1000.0 * (double)num4 / (double)num3));
 		VsyncMs = 1000.0 / (double)num3;
 		int num5 = (int)Math.Round((double)num3 / (double)num4);
-		if (num4 > 1)
+		try
 		{
-			try
+			Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(Timeline), new FrameworkPropertyMetadata
 			{
-				Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(Timeline), new FrameworkPropertyMetadata
-				{
-					DefaultValue = num5
-				});
-			}
-			catch
-			{
-			}
+				DefaultValue = num5
+			});
+		}
+		catch (Exception ex)
+		{
+			Log.Write(ex);
+		}
+	}
+
+	private static void RaisePriority()
+	{
+		try
+		{
+			using var process = Process.GetCurrentProcess();
+			process.PriorityClass = ProcessPriorityClass.AboveNormal;
+		}
+		catch (Exception ex)
+		{
+			Log.Write(ex);
 		}
 	}
 
@@ -371,18 +386,5 @@ public static class Perf
 		{
 		}
 		return 60;
-	}
-
-	public static void Trim()
-	{
-		try
-		{
-			GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-			GC.WaitForPendingFinalizers();
-			EmptyWorkingSet(Process.GetCurrentProcess().Handle);
-		}
-		catch
-		{
-		}
 	}
 }

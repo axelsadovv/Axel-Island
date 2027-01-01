@@ -215,47 +215,50 @@ public partial class IslandWindow : Window
 
 	private readonly DispatcherTimer _actTimer = new DispatcherTimer();
 
-	private readonly List<IIslandPage> _pages = new List<IIslandPage>();
+	private sealed record IslandTab(Type PageType, string Icon, string Title, Func<IIslandPage> GetPage);
+
+	private readonly IslandTab[] _pages;
 
 	private IIslandPage _page;
 
-	public HomePage Home;
+	private int TabIndexOf(IIslandPage page) =>
+		page == null ? -1 : Array.FindIndex(_pages, tab => tab.PageType == page.GetType());
 
-	public MusicPage Music;
+	private PhonePage _phone;
+	public PhonePage PhoneP => _phone ??= new PhonePage();
 
-	public WeatherPage WeatherP;
+	public HomePage Home { get => field ??= new HomePage(); }
 
-	public TimerPage TimerP;
+	public MusicPage Music { get => field ??= new MusicPage(); }
 
-	public ClipboardPage ClipP;
+	public WeatherPage WeatherP { get => field ??= new WeatherPage(); }
 
-	public NotesPage NotesP;
+	public TimerPage TimerP { get => field ??= new TimerPage(); }
 
-	public SettingsPage SettingsP;
+	public ClipboardPage ClipP { get => field ??= new ClipboardPage(); }
 
-	public LauncherPage Launcher;
+	public NotesPage NotesP { get => field ??= new NotesPage(); }
 
-	public FileDropPage DropP;
+	public LauncherPage Launcher { get => field ??= new LauncherPage(); }
 
-	public OcrPage OcrP;
+	public FileDropPage DropP { get => field ??= new FileDropPage(); }
 
-	public QrPage QrP;
+	public OcrPage OcrP { get => field ??= new OcrPage(); }
 
+	public QrPage QrP { get => field ??= new QrPage(); }
 
-	public CalendarPage CalendarP;
+	public CalendarPage CalendarP { get => field ??= new CalendarPage(); }
 
-	public ControlPage ControlP;
+	public ControlPage ControlP { get => field ??= new ControlPage(); }
 
-	public ClaudePage ClaudeP;
+	private ClaudePage _claude;
+	public ClaudePage ClaudeP => _claude ??= new ClaudePage();
 
-	public WidgetsPage WidgetsP;
+	public WidgetsPage WidgetsP { get => field ??= new WidgetsPage(); }
 
-	public PhonePage PhoneP;
+	public GamePage GameP { get => field ??= new GamePage(); }
 
-	public GamePage GameP;
-
-
-	public AiPage AiP;
+	public AiPage AiP { get => field ??= new AiPage(); }
 
 	private NotificationWatcher _notes;
 
@@ -434,9 +437,7 @@ public partial class IslandWindow : Window
 
 	private bool _captureHidden;
 
-	private DateTime _lastTrim = DateTime.MinValue;
 
-	private DateTime _lastUse = DateTime.Now;
 
 	private IIslandPage _lastPage;
 
@@ -617,7 +618,10 @@ public partial class IslandWindow : Window
 		}
 	}
 
-	private double BigFrameH => Math.Max(600.0, double.IsNaN(ExpandedView.Height) ? 0.0 : (ExpandedView.Height + 40.0)) + PerchLayer.Below;
+	// Reserve room for spring overshoot, the top gap, and the visible effects.
+	private static double FramePadding => HolidayLayer.HasStrands ? 80 : 60;
+
+	private double BigFrameH => Math.Max(600, double.IsNaN(ExpandedView.Height) ? 0 : ExpandedView.Height + FramePadding) + PerchLayer.Below;
 
 	private static double SmallFrameH => Math.Max(150.0, 78.0 + PerchLayer.Below);
 
@@ -714,14 +718,17 @@ public partial class IslandWindow : Window
 	{
 		get
 		{
-			Screen[] array = (from x in Screen.AllScreens
-				orderby x.Bounds.X, x.Bounds.Y
-				select x).ToArray();
 			int monitorIndex = Settings.Current.MonitorIndex;
-			if (monitorIndex <= 0 || monitorIndex > array.Length)
+			if (monitorIndex <= 0)
 			{
 				return Screen.PrimaryScreen;
 			}
+			Screen[] array = Screen.AllScreens;
+			if (monitorIndex > array.Length)
+			{
+				return Screen.PrimaryScreen;
+			}
+			array = array.OrderBy(x => x.Bounds.X).ThenBy(x => x.Bounds.Y).ToArray();
 			return array[monitorIndex - 1];
 		}
 	}
@@ -760,7 +767,7 @@ public partial class IslandWindow : Window
 				DpiScale dpi = VisualTreeHelper.GetDpi(this);
 				System.Drawing.Rectangle workingArea = HereScreen.WorkingArea;
 				double num = (double)workingArea.Height / dpi.DpiScaleY;
-				double val2 = Math.Min(val2: ((double)workingArea.Width / dpi.DpiScaleX - 16.0) / 920.0, val1: (num - 16.0) / 600.0);
+				double val2 = Math.Min(val2: ((double)workingArea.Width / dpi.DpiScaleX - 16.0) / 920.0, val1: (num - 16.0) / (590 + FramePadding));
 				return Math.Max(0.6, Math.Min(scale, val2));
 			}
 			catch
@@ -831,7 +838,7 @@ public partial class IslandWindow : Window
 			return 0;
 		}
 		Settings current = Settings.Current;
-		IntPtr foregroundWindow = Native.GetForegroundWindow();
+		IntPtr foregroundWindow = GameGuard.Foreground;
 		if (foregroundWindow != IntPtr.Zero && _watch.Fullscreen && _watch.FgHiddenApp)
 		{
 			GetWindowThreadProcessId(foregroundWindow, out var pid);
@@ -881,20 +888,11 @@ public partial class IslandWindow : Window
 			{
 				return 0;
 			}
-			bool showInFullscreen = current.ShowInFullscreen;
-			if (!((ReadOnlySpan<string>)NotGames).Contains(value))
-			{
-				if (!(Settings.Current.GameMode == "fps" || showInFullscreen))
-				{
-					return 0;
-				}
-				return 2;
-			}
-			if (!showInFullscreen && (current.HideInFullscreen || (current.HideOnFullscreenVideo && ((ReadOnlySpan<string>)VideoApps).Contains(value))))
+			if (HideFullscreen(value))
 			{
 				return 0;
 			}
-			return 1;
+			return IsGame(value) ? 2 : 1;
 		}
 		if (current.HideInBrowser && Browsers.Contains(_watch.FgName ?? "") && Native.GetWindowRect(foregroundWindow, out var r) && r.Top < pill.Bottom && r.Bottom > pill.Top && r.Left < pill.Right && r.Right > pill.Left && (!current.BrowserHideNear || cursorNear))
 		{
@@ -979,27 +977,41 @@ public partial class IslandWindow : Window
 		FitScale();
 		SetFrame(big: false, force: true);
 		UpdateTargets();
-		bool peeking = _peeking;
 		_peeking = false;
 		_peekLeave = null;
 		_peekStart = null;
 		RecheckFullscreenHide();
-		if (peeking && _maxHidden && !_autoHidden)
-		{
-			SetAutoHidden(hide: true);
-		}
 		RaiseMirror();
 		return true;
 	}
 
 	private bool FgOnHomeScreen()
 	{
-		IntPtr foregroundWindow = Native.GetForegroundWindow();
+		IntPtr foregroundWindow = GameGuard.Foreground;
 		if (foregroundWindow != IntPtr.Zero)
 		{
 			return Screen.FromHandle(foregroundWindow).DeviceName == IslandScreen.DeviceName;
 		}
 		return false;
+	}
+
+	private static bool IsGame(string name)
+	{
+		return !Browsers.Contains(name) && !((ReadOnlySpan<string>)NotGames).Contains(name);
+	}
+
+	private static bool HideFullscreen(string name)
+	{
+		Settings current = Settings.Current;
+		if (current.ShowInFullscreen)
+		{
+			return false;
+		}
+		if (IsGame(name))
+		{
+			return current.GameMode != "fps";
+		}
+		return current.HideInFullscreen || (current.HideOnFullscreenVideo && (Browsers.Contains(name) || ((ReadOnlySpan<string>)VideoApps).Contains(name)));
 	}
 
 	private void RecheckFullscreenHide()
@@ -1008,22 +1020,10 @@ public partial class IslandWindow : Window
 		{
 			return;
 		}
-		Settings current = Settings.Current;
-		bool flag = false;
-		if (_watch.Fullscreen && !_peeking)
-		{
-			string value = (_watch.FgName ?? "").ToLowerInvariant();
-			bool flag2 = _watch.FgHiddenApp || ((ReadOnlySpan<string>)NotGames).Contains(value);
-			bool showInFullscreen = current.ShowInFullscreen;
-			if (flag2 || (Settings.Current.GameMode != "fps" && !showInFullscreen))
-			{
-				flag = _watch.FgHiddenApp || (FgOnIslandScreen() && !showInFullscreen && (current.HideInFullscreen || ((!flag2) ? (Settings.Current.GameMode != "fps") : (current.HideOnFullscreenVideo && ((ReadOnlySpan<string>)VideoApps).Contains(value)))));
-			}
-		}
-		if (flag || !_maxHidden)
-		{
-			SetAutoHidden(flag);
-		}
+		bool hide = _watch.Fullscreen
+			? _watch.FgHiddenApp || (FgOnIslandScreen() && HideFullscreen(_watch.FgName.ToLowerInvariant()))
+			: _maxHidden;
+		SetAutoHidden(hide && !_peeking);
 		UpdateScreenSnow();
 	}
 
@@ -1059,6 +1059,16 @@ public partial class IslandWindow : Window
 
 	public IslandWindow()
 	{
+		_pages =
+		[
+			new(typeof(HomePage), "\ue80f", Loc.T("Главная"), () => Home),
+			new(typeof(MusicPage), "\ue8d6", Loc.T("Музыка"), () => Music),
+			new(typeof(WeatherPage), "\ue706", Loc.T("Погода"), () => WeatherP),
+			new(typeof(ClipboardPage), "\ue77f", Loc.T("Буфер"), () => ClipP),
+			new(typeof(AiPage), "\ue99a", Loc.T("ИИ"), () => AiP),
+			new(typeof(ControlPage), "\ue770", Loc.T("Компьютер"), () => ControlP),
+			new(typeof(WidgetsPage), "\ue80a", Loc.T("Виджеты"), () => WidgetsP)
+		];
 		InitializeComponent();
 		if (Gpu)
 		{
@@ -1099,25 +1109,6 @@ public partial class IslandWindow : Window
 		Hub.Clipboard.Attach(_hwnd);
 		base.Dispatcher.BeginInvoke(new Action(HookAdminDrop), DispatcherPriority.Background);
 		Hub.Screen = new ScreenTools();
-		Home = new HomePage();
-		Music = new MusicPage();
-		WeatherP = new WeatherPage();
-		TimerP = new TimerPage();
-		ClipP = new ClipboardPage();
-		NotesP = new NotesPage();
-		SettingsP = new SettingsPage();
-		Launcher = new LauncherPage();
-		DropP = new FileDropPage();
-		OcrP = new OcrPage();
-		QrP = new QrPage();
-		CalendarP = new CalendarPage();
-		ControlP = new ControlPage();
-		ClaudeP = new ClaudePage();
-		WidgetsP = new WidgetsPage();
-		PhoneP = new PhonePage();
-		GameP = new GamePage();
-		AiP = new AiPage();
-		_pages.AddRange(new IIslandPage[] { Home, Music, WeatherP, ClipP, AiP, ControlP, WidgetsP });
 		BuildDots();
 		_actTimer.Tick += delegate
 		{
@@ -1175,16 +1166,6 @@ public partial class IslandWindow : Window
 		{
 			ContentClip.Clip = null;
 		}
-		DispatcherTimer trim = new DispatcherTimer
-		{
-			Interval = TimeSpan.FromSeconds(20L)
-		};
-		trim.Tick += delegate
-		{
-			trim.Stop();
-			Perf.Trim();
-		};
-		trim.Start();
 		_lyricTimer.Tick += delegate
 		{
 			UpdatePill();
@@ -1346,10 +1327,6 @@ public partial class IslandWindow : Window
 			{
 				MaximizedTick();
 			}
-			if (_maxTick % 300 == 0)
-			{
-				IdleTrim();
-			}
 		};
 		if (!DebugOff.Contains("peek"))
 		{
@@ -1409,7 +1386,7 @@ public partial class IslandWindow : Window
 		Hub.Claude.PermissionAsked += delegate(ClaudeRequest r)
 		{
 			SystemSounds.Asterisk.Play();
-			if (ClaudeP.Enqueue(r) || _page != ClaudeP || _mode != Mode.Expanded)
+			if (ClaudeP.Enqueue(r) || _page is not ClaudePage || _mode != Mode.Expanded)
 			{
 				Expand(ClaudeP, activate: false);
 			}
@@ -1427,11 +1404,11 @@ public partial class IslandWindow : Window
 		{
 			if (_mode == Mode.Expanded)
 			{
-				if (_page == Music)
+				if (_page is MusicPage)
 				{
 					Music.ShowVolume();
 				}
-				else if (_page == Home)
+				else if (_page is HomePage)
 				{
 					Home.UpdateVolume();
 				}
@@ -1458,7 +1435,7 @@ public partial class IslandWindow : Window
 		Hub.Widgets.Start();
 		Hub.Voice = new VoiceService();
 		Hub.Idle = new IdleWatcher();
-		Hub.Idle.Blocked = () => _autoHidden || _watch.Fullscreen || Hub.Recorder.Recording || Hub.Voice.Listening || (_mode == Mode.Expanded && _page == GameP);
+		Hub.Idle.Blocked = () => _autoHidden || _watch.Fullscreen || Hub.Recorder.Recording || Hub.Voice.Listening || (_mode == Mode.Expanded && _page is GamePage);
 		Hub.Idle.Shown += delegate(bool on)
 		{
 			Hub.Pet?.SetIdle(on);
@@ -1467,12 +1444,19 @@ public partial class IslandWindow : Window
 				GoCollapsed();
 			}
 		};
-		_holiday = new HolidayLayer(IslandHost, Island)
+		_holiday = new HolidayLayer(Island)
 		{
 			MusicLevel = () => _fxLevel
 		};
 		NewYearMidnight.Start();
-		Root.Children.Add(_holiday);
+		// Use the same animated coordinate system as the island, outside ContentClip.
+		IslandHost.Children.Insert(IslandHost.Children.IndexOf(ContentClip), _holiday);
+		Root.SizeChanged += (_, _) =>
+		{
+			_rgnLast = null;
+			_rgnRects = null;
+			UpdateRegion();
+		};
 		bool hol = Holiday.Active;
 		DispatcherTimer dispatcherTimer4 = new DispatcherTimer();
 		dispatcherTimer4.Interval = TimeSpan.FromMinutes(10L);
@@ -1482,6 +1466,9 @@ public partial class IslandWindow : Window
 			{
 				hol = Holiday.Active;
 				_holiday.Refresh();
+				FitScale();
+				SetFrame(_bigFrame, force: true);
+				UpdateTargets();
 				UpdateScreenSnow();
 			}
 		};
@@ -1511,6 +1498,8 @@ public partial class IslandWindow : Window
 			{
 				FitScale();
 				SetFrame(_bigFrame, force: true);
+				UpdateTargets();
+				RecheckFullscreenHide();
 			});
 		};
 		ScreenGuard.Settled += delegate
@@ -1591,7 +1580,7 @@ public partial class IslandWindow : Window
 		_holiday.Refresh();
 		_perch.Refresh();
 		PillEyes.Opacity = ((!((Settings.Current.PerchPet ?? "none") != "none") || !(current.PerchPlace == "inside")) ? 1 : 0);
-		UpdateScreenSnow();
+		RecheckFullscreenHide();
 		if (current.HideFromCapture != _captureHidden)
 		{
 			_captureHidden = current.HideFromCapture;
@@ -1781,6 +1770,18 @@ public partial class IslandWindow : Window
 
 	private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
 	{
+		// Leave the decorations and shadow non-interactive even when the GPU
+		// window region extends beyond the controls.
+		if (Gpu && msg == 0x84 && !IslandHost.IsMouseCaptured && IsLoaded)
+		{
+			long packed = lParam.ToInt64();
+			var screen = new System.Windows.Point((short)packed, (short)(packed >> 16));
+			if (InputHitTest(PointFromScreen(screen)) == null)
+			{
+				handled = true;
+				return new IntPtr(-1); // HTTRANSPARENT
+			}
+		}
 		if (msg == 33 && KeepGameFocus())
 		{
 			handled = true;
@@ -1841,6 +1842,18 @@ public partial class IslandWindow : Window
 			else if (id == 10)
 			{
 				LiveSubs.Toggle();
+			}
+			else if (id == 11)
+			{
+				MusicPage.NextTrack();
+			}
+			else if (id == 12)
+			{
+				MusicPage.PreviousTrack();
+			}
+			else if (id == 13)
+			{
+				MusicPage.TogglePlayback();
 			}
 			else if (id == 14)
 			{
@@ -1915,7 +1928,7 @@ public partial class IslandWindow : Window
 		{
 			UpdateScreenSnow();
 		}
-		if (_autoHidden && !_toastPeek)
+		if (_autoHidden && !_toastPeek && !_frameLater)
 		{
 			return;
 		}
@@ -1927,11 +1940,20 @@ public partial class IslandWindow : Window
 			}
 			return;
 		}
-		ShowDelayed();
 		if (_frameLater)
 		{
 			SetFrame(_bigFrame, force: true);
 			UpdateTargets();
+			RecheckFullscreenHide();
+		}
+		if (_autoHidden && !_toastPeek)
+		{
+			return;
+		}
+		ShowDelayed();
+		if (IsLoaded && !Native.IsWindowVisible(_hwnd))
+		{
+			ShowWindowNative(_hwnd, 8);
 		}
 		if (_rgnLater)
 		{
@@ -2011,12 +2033,9 @@ public partial class IslandWindow : Window
 
 	private double ShiftFor(double width, double frame)
 	{
-		double num = (frame - width) / 2.0 - 6.0;
-		if (!(num <= 0.0))
-		{
-			return Math.Clamp(_shift, 0.0 - num, num);
-		}
-		return 0.0;
+		double padding = HolidayLayer.HasHat ? HolidayLayer.HatPadding : 28;
+		double limit = Math.Max(0, (frame - width * 1.04) / 2 - padding);
+		return Math.Clamp(_shift, -limit, limit);
 	}
 
 	public void CenterIsland()
@@ -2116,7 +2135,7 @@ public partial class IslandWindow : Window
 		{
 			_fxKeep = new Effect[3] { Island.Effect, MiniBg.Effect, TabPill.Effect };
 		}
-		bool flag = DebugOff.Contains("shadow") || Perf.Lite;
+		bool flag = DebugOff.Contains("shadow") || Perf.NoShadows;
 		Island.Effect = (flag ? null : _fxKeep[0]);
 		MiniBg.Effect = (flag ? null : _fxKeep[1]);
 		TabPill.Effect = (flag ? null : _fxKeep[2]);
@@ -2266,7 +2285,7 @@ public partial class IslandWindow : Window
 		}
 		Geometry geometry = IslandGeometry(num, num2 + inset, r, amp, _wavePhase, spikes);
 		Island.Data = geometry;
-		_holiday?.Follow(num, num2 + inset);
+		_holiday?.Follow(num, num2, inset, r);
 		_perch?.Follow(num, num2 + inset);
 		Glow.Data = geometry;
 		_glass?.Follow(num, num2 + inset, inset, _w.Velocity, _h.Velocity);
@@ -2360,23 +2379,18 @@ public partial class IslandWindow : Window
 		if (!_rgnSuppressed)
 		{
 			rootW = Root.ActualWidth;
-			double num = rootW / 2.0 + _x.Value;
-			bool flag = _holiday != null && _holiday.Visibility == Visibility.Visible;
-			double num2 = Math.Max(_w.Value, _w.Target) * 1.04;
-			double num3 = Math.Max(_h.Value, _h.Target) + Inset;
-			double top = IslandHost.Margin.Top;
-			double num4 = (flag ? 40 : 30);
-			double num5 = (flag ? 46 : 36);
-			if (_rgnTight)
+			double center = rootW / 2 + _x.Value;
+			double width = Math.Max(_w.Value, _w.Target) * 1.04;
+			double height = (Math.Max(_h.Value, _h.Target) + Inset) * 1.04;
+			double left = HolidayLayer.HasHat ? HolidayLayer.HatPadding : 28;
+			double right = 28;
+			double below = HolidayLayer.HasStrands ? HolidayLayer.StrandPadding : 36;
+			if (_mode == Mode.Hidden && !_rendering)
 			{
-				num4 = 2.0;
-				num5 = (flag ? 20 : 2);
+				left = right = below = 6;
 			}
-			else if (_mode == Mode.Hidden && !_rendering)
-			{
-				num4 = (num5 = 6.0);
-			}
-			rects.Add(new Rect(num - num2 / 2.0 - num4, 0.0, num2 + num4 * 2.0, Math.Max(0.0, top + num3 * 1.04 + num5)));
+			rects.Add(new Rect(center - width / 2 - left, 0, width + left + right,
+				Math.Max(0, IslandHost.Margin.Top + height + below)));
 			if (_perch != null && !_perch.Drawn.IsEmpty)
 			{
 				Rect drawn = _perch.Drawn;
@@ -2400,17 +2414,18 @@ public partial class IslandWindow : Window
 				Bubble(_side, _sideShift.X);
 			}
 		}
-		if (_rendering && _rgnRects != null && !_rgnSuppressed)
+		if (_rendering && !_rgnSuppressed && _rgnRects?.Count == rects.Count)
 		{
-			if (rects.All((Rect r) => _rgnRects.Any((Rect o) => o.Contains(r))))
+			// Keep a bounded envelope while the springs move. Accumulating each
+			// previous rectangle made the region grow on every animation frame.
+			for (int i = 0; i < rects.Count; i++)
 			{
-				return;
+				rects[i] = Rect.Union(rects[i], _rgnRects[i]);
 			}
-			rects.AddRange(_rgnRects);
 		}
 		_rgnRects = rects;
 		DpiScale dpi = VisualTreeHelper.GetDpi(this);
-		double num6 = Math.Max(EffectiveScale, RootScale.ScaleX);
+		double num6 = RootScale.ScaleX;
 		double num7 = num6 * dpi.DpiScaleX;
 		double num8 = num6 * dpi.DpiScaleY;
 		int[] array = new int[rects.Count * 4];
@@ -2436,6 +2451,7 @@ public partial class IslandWindow : Window
 			if (Native.SetWindowRgn(_hwnd, intPtr, redraw: true) == 0)
 			{
 				Native.DeleteObject(intPtr);
+				_rgnLast = null;
 			}
 			if (DebugFrames != null)
 			{
@@ -2476,7 +2492,7 @@ public partial class IslandWindow : Window
 		{
 			CornerRadius = new CornerRadius(18.0),
 			BorderThickness = new Thickness(1.0),
-			Effect = (Perf.Lite ? null : new DropShadowEffect
+			Effect = (Perf.NoShadows ? null : new DropShadowEffect
 			{
 				BlurRadius = 18.0,
 				ShadowDepth = 4.0,
@@ -2614,22 +2630,12 @@ public partial class IslandWindow : Window
 		}
 	}
 
-	private void IdleTrim()
-	{
-		if (_mode == Mode.Collapsed && !((DateTime.Now - _lastUse).TotalMinutes < 3.0) && !(_lastTrim > _lastUse))
-		{
-			_lastTrim = DateTime.Now;
-			Perf.Trim();
-		}
-	}
-
 	private void GoCollapsed()
 	{
-		_lastUse = DateTime.Now;
 		if (_mode != Mode.Hidden)
 		{
 			bool num = _mode == Mode.Expanded;
-			if (num && _page == ClaudeP)
+			if (num && _page is ClaudePage)
 			{
 				ClaudeP.CancelAll();
 			}
@@ -2695,14 +2701,14 @@ public partial class IslandWindow : Window
 		_hold = false;
 		_hideAfterToast = false;
 		_urgentToast = false;
-		if (_toastPeek)
+		if (_toastPeek || (activate && _autoHidden && !_inGame))
 		{
 			_peeking = true;
 			_peekLeave = null;
 			_peekStart = null;
 			SetAutoHidden(hide: false);
 		}
-		if (_pages.Contains(page))
+		if (TabIndexOf(page) >= 0)
 		{
 			_lastPage = page;
 		}
@@ -2730,7 +2736,7 @@ public partial class IslandWindow : Window
 			page.OnShown();
 			EM("shown");
 		}
-		bool flag2 = page == Launcher || page == ClaudeP;
+		bool flag2 = page is LauncherPage or ClaudePage;
 		Header.Visibility = (flag2 ? Visibility.Collapsed : Visibility.Visible);
 		UpdateHeader();
 		EM("header");
@@ -2740,14 +2746,14 @@ public partial class IslandWindow : Window
 		SetFrame(big: true);
 		if (flag)
 		{
-			int num = _pages.IndexOf(page2);
-			int num2 = _pages.IndexOf(page);
+			int num = TabIndexOf(page2);
+			int num2 = TabIndexOf(page);
 			double num3 = ((num >= 0 && num2 >= 0) ? Math.Sign(num2 - num) : 0);
-			if (num == _pages.Count - 1 && num2 == 0)
+			if (num == _pages.Length - 1 && num2 == 0)
 			{
 				num3 = 1.0;
 			}
-			if (num == 0 && num2 == _pages.Count - 1)
+			if (num == 0 && num2 == _pages.Length - 1)
 			{
 				num3 = -1.0;
 			}
@@ -2796,17 +2802,12 @@ public partial class IslandWindow : Window
 	public async void DebugTrimBench()
 	{
 		StringBuilder sb = new StringBuilder();
-		bool[] array = new bool[4] { false, true, false, true };
-		foreach (bool trim in array)
+		for (int run = 1; run <= 4; run++)
 		{
 			Expand(Home, activate: false);
 			await Task.Delay(600);
 			Collapse();
 			await Task.Delay(800);
-			if (trim)
-			{
-				Perf.Trim();
-			}
 			await Task.Delay(500);
 			Stopwatch sw = Stopwatch.StartNew();
 			long last = 0L;
@@ -2826,7 +2827,7 @@ public partial class IslandWindow : Window
 			Expand(Home, activate: false);
 			await Task.Delay(600);
 			CompositionTarget.Rendering -= h;
-			sb.AppendLine((trim ? "после отдачи памяти" : "обычно            ") + $": кадров {frames} за 450 мс, самая длинная пауза {maxGap} мс");
+			sb.AppendLine($"прогон {run}: кадров {frames} за 450 мс, самая длинная пауза {maxGap} мс");
 			Collapse();
 			await Task.Delay(800);
 		}
@@ -2895,7 +2896,7 @@ public partial class IslandWindow : Window
 		StringBuilder sb = new StringBuilder();
 		for (int round = 0; round < 3; round++)
 		{
-			for (int i = 0; i < _pages.Count; i++)
+			for (int i = 0; i < _pages.Length; i++)
 			{
 				Stopwatch sw = Stopwatch.StartNew();
 				long last = 0L;
@@ -2928,7 +2929,7 @@ public partial class IslandWindow : Window
 				handler.AppendLiteral("r");
 				handler.AppendFormatted(round);
 				handler.AppendLiteral(" ");
-				handler.AppendFormatted<string>(_pages[i].GetType().Name, -16);
+				handler.AppendFormatted<string>(_pages[i].PageType.Name, -16);
 				handler.AppendLiteral(" expand ");
 				handler.AppendFormatted(tShown, 4);
 				handler.AppendLiteral(" render ");
@@ -2988,7 +2989,7 @@ public partial class IslandWindow : Window
 
 	public void Expand(int index, bool activate = true)
 	{
-		Expand(_pages[Math.Clamp(index, 0, _pages.Count - 1)], activate);
+		Expand(_pages[Math.Clamp(index, 0, _pages.Length - 1)].GetPage(), activate);
 	}
 
 	public void RefreshSize()
@@ -3021,7 +3022,7 @@ public partial class IslandWindow : Window
 
 	public void OpenLauncher()
 	{
-		if (_mode == Mode.Expanded && _page == Launcher)
+		if (_mode == Mode.Expanded && _page is LauncherPage)
 		{
 			GoCollapsed();
 		}
@@ -3106,7 +3107,7 @@ public partial class IslandWindow : Window
 	private void UpdateScreenSnow()
 	{
 		bool flag = Holiday.Active && Settings.Current.ScreenSnow && !StartGuard.SafeMode;
-		IntPtr foregroundWindow = Native.GetForegroundWindow();
+		IntPtr foregroundWindow = GameGuard.Foreground;
 		bool flag2 = foregroundWindow == IntPtr.Zero || Screen.FromHandle(foregroundWindow).DeviceName == IslandScreen.DeviceName;
 		bool flag3 = (_autoHidden || _inGame || (_watch?.Fullscreen ?? false)) && flag2;
 		_snowLater = !flag3 && flag && GameGuard.Anywhere;
@@ -3137,7 +3138,7 @@ public partial class IslandWindow : Window
 		Settings current = Settings.Current;
 		if ((current.HideWhenMaximized || current.HideInBrowser) && !_watch.Fullscreen && _mode != Mode.Expanded)
 		{
-			IntPtr foregroundWindow = Native.GetForegroundWindow();
+			IntPtr foregroundWindow = GameGuard.Foreground;
 			if (foregroundWindow != IntPtr.Zero)
 			{
 				GetWindowThreadProcessId(foregroundWindow, out var pid);
@@ -3166,7 +3167,7 @@ public partial class IslandWindow : Window
 		{
 			_browserHidden = browserHidden;
 		}
-		else if ((flag || !_maxHidden || _watch.Fullscreen || _mode == Mode.Expanded || (!GameGuard.Busy(_hwnd) && FgKnown())) && !flag && _maxHidden)
+		else if (_maxHidden && (_watch.Fullscreen || _mode == Mode.Expanded || (!GameGuard.Busy(_hwnd) && FgKnown())))
 		{
 			_maxHidden = false;
 			_browserHidden = false;
@@ -3251,10 +3252,7 @@ public partial class IslandWindow : Window
 			if (_peeking)
 			{
 				_peeking = false;
-				if (_watch.Fullscreen || _maxHidden)
-				{
-					SetAutoHidden(hide: true);
-				}
+				RecheckFullscreenHide();
 			}
 		}
 		else
@@ -3270,7 +3268,7 @@ public partial class IslandWindow : Window
 			DateTime valueOrDefault;
 			if (!_peeking)
 			{
-				if (p.Y > bounds.Top + 2 || !(Math.Abs((double)p.X - num2) < 240.0 * num))
+				if (p.Y < bounds.Top || p.Y > bounds.Top + 2 || !(Math.Abs((double)p.X - num2) < 240.0 * num))
 				{
 					_peekStart = null;
 					return;
@@ -3297,7 +3295,7 @@ public partial class IslandWindow : Window
 			}
 			double num3 = (IslandHost.ActualWidth / 2.0 + 60.0) * num;
 			double num4 = (IslandHost.ActualHeight + 70.0) * num;
-			if ((Math.Abs((double)p.X - num2) < num3 && (double)p.Y < (double)bounds.Top + num4) || _mode == Mode.Expanded)
+			if ((p.Y >= bounds.Top && Math.Abs((double)p.X - num2) < num3 && (double)p.Y < (double)bounds.Top + num4) || _mode == Mode.Expanded)
 			{
 				_peekLeave = null;
 				return;
@@ -3312,7 +3310,7 @@ public partial class IslandWindow : Window
 			{
 				_peeking = false;
 				_peekLeave = null;
-				SetAutoHidden(hide: true);
+				RecheckFullscreenHide();
 			}
 		}
 	}
@@ -4171,6 +4169,11 @@ public partial class IslandWindow : Window
 				_peekStart = null;
 			}
 		}
+		else
+		{
+			SetClickThrough(on: false);
+			SetRegionSuppressed(on: false);
+		}
 		if (Settings.Current.IslandPosXGame > -2.0 && Math.Abs(Settings.Current.IslandPosXGame - Settings.Current.IslandPosX) > 0.0005)
 		{
 			SetFrame(_bigFrame, force: true);
@@ -4198,8 +4201,7 @@ public partial class IslandWindow : Window
 		});
 		Item("Настройки", delegate
 		{
-			GoCollapsed();
-			SettingsWindow.Open();
+			OpenSettings(null);
 		});
 		Item("Скрыть остров  (" + Hotkeys.Text("hide") + ")", ToggleHidden);
 		if (IslandMoved)
@@ -5363,7 +5365,7 @@ public partial class IslandWindow : Window
 
 	private bool FgOnIslandScreen()
 	{
-		IntPtr foregroundWindow = Native.GetForegroundWindow();
+		IntPtr foregroundWindow = GameGuard.Foreground;
 		if (foregroundWindow != IntPtr.Zero && _hwnd != IntPtr.Zero)
 		{
 			return Native.MonitorFromWindow(foregroundWindow, 2u) == Native.MonitorFromWindow(_hwnd, 2u);
@@ -5373,6 +5375,8 @@ public partial class IslandWindow : Window
 
 	private void OnFullscreen(bool on)
 	{
+		_maxHidden = _browserHidden = _peeking = false;
+		_peekStart = _peekLeave = null;
 		string value = (_watch.FgName ?? "").ToLowerInvariant();
 		if (!on)
 		{
@@ -5423,7 +5427,7 @@ public partial class IslandWindow : Window
 			}
 			return;
 		}
-		bool flag = _watch.FgHiddenApp || ((ReadOnlySpan<string>)NotGames).Contains(value);
+		bool flag = _watch.FgHiddenApp || !IsGame(value);
 		if (!flag && !_inGame)
 		{
 			_gamePid = _watch.FgPid;
@@ -5441,7 +5445,7 @@ public partial class IslandWindow : Window
 		SetInGame(!flag);
 		if (!_watch.FgHiddenApp)
 		{
-			IntPtr foregroundWindow = Native.GetForegroundWindow();
+			IntPtr foregroundWindow = GameGuard.Foreground;
 			if (foregroundWindow != IntPtr.Zero)
 			{
 				Hub.Pet?.AvoidGame(Screen.FromHandle(foregroundWindow).Bounds);
@@ -5451,12 +5455,12 @@ public partial class IslandWindow : Window
 		{
 			Hub.Pet?.AvoidGame(null);
 		}
-		IntPtr foregroundWindow2 = Native.GetForegroundWindow();
+		IntPtr foregroundWindow2 = GameGuard.Foreground;
 		Hub.Widgets?.Game((!flag && foregroundWindow2 != IntPtr.Zero) ? new System.Drawing.Rectangle?(Screen.FromHandle(foregroundWindow2).Bounds) : null);
 		KeysOverlay(!flag);
-		if (!flag && Settings.Current.NoStickyKeys)
+		if (!App.TestMode)
 		{
-			StickyKeys.Suppress(on: true);
+			StickyKeys.Suppress(!flag && Settings.Current.NoStickyKeys);
 		}
 		bool showInFullscreen = Settings.Current.ShowInFullscreen;
 		if (flag || (Settings.Current.GameMode != "fps" && !showInFullscreen))
@@ -5470,8 +5474,7 @@ public partial class IslandWindow : Window
 			{
 				_game.Stop();
 			}
-			bool flag2 = FgOnIslandScreen();
-			SetAutoHidden(_watch.FgHiddenApp || (flag2 && !showInFullscreen && (Settings.Current.HideInFullscreen || ((!flag) ? (Settings.Current.GameMode != "fps") : (Settings.Current.HideOnFullscreenVideo && ((ReadOnlySpan<string>)VideoApps).Contains(value))))));
+			RecheckFullscreenHide();
 			GameHud.Set(!flag && Settings.Current.GameMode == "corner");
 		}
 		else
@@ -5552,9 +5555,9 @@ public partial class IslandWindow : Window
 
 	public void ClaudeRequestTimedOut(ClaudeRequest r)
 	{
-		if (ClaudeP.Current == r)
+		if (_claude != null && _claude.Current == r)
 		{
-			ClaudeP.Drop(r);
+			_claude.Drop(r);
 			ShowActivity(null, "#D97757", "Claude Code ждёт ответа", "Ответьте в терминале", null, 4.0, force: true, null, eyes: false, null, round: false, claude: true);
 		}
 	}
@@ -5859,7 +5862,7 @@ public partial class IslandWindow : Window
 
 	private bool OwnDialogOpened()
 	{
-		IntPtr foregroundWindow = Native.GetForegroundWindow();
+		IntPtr foregroundWindow = GameGuard.Foreground;
 		if (foregroundWindow != IntPtr.Zero && foregroundWindow != _hwnd)
 		{
 			return RootOf(foregroundWindow, 3u) == _hwnd;
@@ -5880,7 +5883,7 @@ public partial class IslandWindow : Window
 	protected override void OnDeactivated(EventArgs e)
 	{
 		base.OnDeactivated(e);
-		if ((_mode != Mode.Expanded || _page != AiP || !OwnDialogOpened()) && _mode == Mode.Expanded && !_hoverExpanded)
+		if ((_mode != Mode.Expanded || _page is not AiPage || !OwnDialogOpened()) && _mode == Mode.Expanded && !_hoverExpanded)
 		{
 			GoCollapsed();
 		}
@@ -5894,7 +5897,7 @@ public partial class IslandWindow : Window
 			GoCollapsed();
 			e.Handled = true;
 		}
-		else if ((e.Key == Key.Left || e.Key == Key.Right) && _mode == Mode.Expanded && _pages.Contains(_page) && _page != AiP && !(Keyboard.FocusedElement is System.Windows.Controls.TextBox) && !(Keyboard.FocusedElement is Slider))
+		else if ((e.Key == Key.Left || e.Key == Key.Right) && _mode == Mode.Expanded && TabIndexOf(_page) >= 0 && _page is not AiPage && !(Keyboard.FocusedElement is System.Windows.Controls.TextBox) && !(Keyboard.FocusedElement is Slider))
 		{
 			GoPage((e.Key == Key.Right) ? 1 : (-1));
 			e.Handled = true;
@@ -5918,10 +5921,10 @@ public partial class IslandWindow : Window
 
 	private void GoPage(int delta)
 	{
-		int num = _pages.IndexOf(_page);
+		int num = TabIndexOf(_page);
 		if (num >= 0)
 		{
-			Expand(_pages[(num + delta + _pages.Count) % _pages.Count]);
+			Expand(_pages[(num + delta + _pages.Length) % _pages.Length].GetPage());
 		}
 	}
 
@@ -5929,22 +5932,6 @@ public partial class IslandWindow : Window
 	{
 		GoCollapsed();
 	}
-
-	private static string GlyphFor(IIslandPage page) => page switch
-	{
-		HomePage => "\ue80f",
-		MusicPage => "\ue8d6",
-		WeatherPage => "\ue706",
-		TimerPage => "\ue916",
-		CalendarPage => "\ue787",
-		ControlPage => "\ue770",
-		WidgetsPage => "\ue80a",
-		ClipboardPage => "\ue77f",
-		AiPage => "\ue99a",
-		NotesPage => "\ue70b",
-		SettingsPage => "\ue713",
-		_ => "\ue10c"
-	};
 
 	private static double TabX(int i)
 	{
@@ -5955,12 +5942,12 @@ public partial class IslandWindow : Window
 	{
 		Tabs.Children.Clear();
 		_tabs.Clear();
-		for (int i = 0; i < _pages.Count; i++)
+		for (int i = 0; i < _pages.Length; i++)
 		{
 			int idx = i;
 			TextBlock icon = new TextBlock
 			{
-				Text = GlyphFor(_pages[i]),
+				Text = _pages[i].Icon,
 				Style = (Style)FindResource("Icon"),
 				FontSize = 14.5
 			};
@@ -6010,7 +5997,7 @@ public partial class IslandWindow : Window
 				};
 				obj.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
 				obj.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
-				Expand(_pages[idx]);
+				Expand(_pages[idx].GetPage());
 			};
 			if (((ReadOnlySpan<int>)GroupStarts).Contains(i))
 			{
@@ -6072,7 +6059,7 @@ public partial class IslandWindow : Window
 		TabPill.Width = 34.0;
 		Header.MouseWheel += delegate(object s, MouseWheelEventArgs e)
 		{
-			if (_pages.Contains(_page))
+			if (TabIndexOf(_page) >= 0)
 			{
 				GoPage((e.Delta < 0) ? 1 : (-1));
 			}
@@ -6081,7 +6068,7 @@ public partial class IslandWindow : Window
 
 	private void UpdateHeader()
 	{
-		int num = _pages.IndexOf(_page);
+		int num = TabIndexOf(_page);
 		string text = _page?.Title ?? "";
 		if (PageTitle.Text != text)
 		{
@@ -6303,12 +6290,12 @@ public partial class IslandWindow : Window
 			}
 			return;
 		}
-		if (files.Length == 1 && files[0].EndsWith(".axelisland", StringComparison.OrdinalIgnoreCase) && (_mode != Mode.Expanded || (_page != ClipP)))
+		if (files.Length == 1 && files[0].EndsWith(".axelisland", StringComparison.OrdinalIgnoreCase) && (_mode != Mode.Expanded || (_page is not ClipboardPage)))
 		{
 			ConfigShare.Preview(files[0]);
 			return;
 		}
-		if (_mode == Mode.Expanded && _page == ClipP)
+		if (_mode == Mode.Expanded && _page is ClipboardPage)
 		{
 			foreach (string path in files)
 			{
@@ -6328,7 +6315,7 @@ public partial class IslandWindow : Window
 
 	public void Shutdown()
 	{
-		PhoneP.OnHidden();
+		_phone?.OnHidden();
 		MatchStats.Stop();
 		try
 		{
@@ -6339,8 +6326,7 @@ public partial class IslandWindow : Window
 			catch
 			{
 			}
-			Native.UnregisterHotKey(_hwnd, 1);
-			Native.UnregisterHotKey(_hwnd, 2);
+			SuspendHotkeys();
 			Native.RemoveClipboardFormatListener(_hwnd);
 			_power?.Stop();
 			IslandRadio.Stop();

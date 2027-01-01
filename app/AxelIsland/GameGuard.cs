@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices;
 
 namespace AxelIsland;
 
@@ -157,44 +156,10 @@ public static class GameGuard
 		{
 			return false;
 		}
-		bool flag;
-		switch (Native.ClassName(h))
-		{
-		case "Progman":
-		case "WorkerW":
-		case "Shell_TrayWnd":
-		case "Shell_SecondaryTrayWnd":
-			flag = true;
-			break;
-		default:
-			flag = false;
-			break;
-		}
-		if (flag)
+		if (Native.ClassName(h) is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
 		{
 			return false;
 		}
-		long num = (long)Native.GetWindowLongPtr(h, -16);
-		if (((num & 0xC00000) == 12582912 || (num & 0x40000) != 0) && (num & 0x1000000) != 0L)
-		{
-			return false;
-		}
-		if (!Native.GetWindowRect(h, out var r))
-		{
-			return false;
-		}
-		Native.MONITORINFO mONITORINFO = default(Native.MONITORINFO);
-		mONITORINFO.cbSize = Marshal.SizeOf<Native.MONITORINFO>();
-		Native.MONITORINFO mi = mONITORINFO;
-		if (!Native.GetMonitorInfo(Native.MonitorFromWindow(h, 2u), ref mi))
-		{
-			return false;
-		}
-		Native.RECT rcMonitor = mi.rcMonitor;
-		if (r.Left <= rcMonitor.Left && r.Top <= rcMonitor.Top && r.Right >= rcMonitor.Right)
-		{
-			return r.Bottom >= rcMonitor.Bottom;
-		}
-		return false;
+		return Native.IsFullscreenWindow(h, Native.MonitorFromWindow(h, 2u));
 	}
 }

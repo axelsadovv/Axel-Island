@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.IO.Enumeration;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -34,7 +35,9 @@ public sealed class SystemWatchers
 
 	private readonly Dictionary<string, DateTime> _recent = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
-	private string _fsKey = "";
+	private IntPtr _fgMonitor;
+
+	private long? _noForegroundSince;
 
 	private static readonly HashSet<string> CaptureTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 	{
@@ -50,6 +53,10 @@ public sealed class SystemWatchers
 	private bool _wallIs;
 
 	private int _dlBusy;
+
+	private int _downloadsDirty = 1;
+
+	private long _nextDownloadScan;
 
 	private static readonly string[] TempExt = new string[6] { ".crdownload", ".part", ".tmp", ".opdownload", ".download", ".partial" };
 
@@ -121,7 +128,7 @@ public sealed class SystemWatchers
 				this.CapsChanged?.Invoke(flag);
 			}
 			_caps = flag;
-			IntPtr foregroundWindow = Native.GetForegroundWindow();
+			IntPtr foregroundWindow = GameGuard.Foreground;
 			if (foregroundWindow != _lastFg)
 			{
 				_lastFg = foregroundWindow;
@@ -171,15 +178,6 @@ public sealed class SystemWatchers
 		{
 		}
 	}
-
-	[DllImport("user32.dll")]
-	private static extern int GetWindowLong(IntPtr h, int i);
-
-	[DllImport("user32.dll")]
-	private static extern bool IsZoomed(IntPtr h);
-
-	[DllImport("dwmapi.dll")]
-	private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);
 
 	[DllImport("user32.dll")]
 	private static extern IntPtr GetAncestor(IntPtr h, uint flags);
@@ -250,130 +248,68 @@ public sealed class SystemWatchers
 
 	public void ResetFullscreen()
 	{
-		bool fullscreen = _fullscreen;
-		_fsKey = "";
-		_fullscreen = false;
-		FgHiddenApp = false;
-		if (fullscreen)
+		SetForeground(0, "", IntPtr.Zero, fullscreen: false, hiddenApp: false);
+	}
+
+	private void SetForeground(int pid, string name, IntPtr monitor, bool fullscreen, bool hiddenApp)
+	{
+		bool active = fullscreen || hiddenApp;
+		bool changed = active != _fullscreen || (active && (pid != FgPid || monitor != _fgMonitor || hiddenApp != FgHiddenApp));
+		FgPid = pid;
+		FgName = name;
+		FgHiddenApp = hiddenApp;
+		_fgMonitor = monitor;
+		_fullscreen = active;
+		if (changed)
 		{
-			this.FullscreenChanged?.Invoke(obj: false);
+			FullscreenChanged?.Invoke(active);
 		}
 	}
 
 	private void PollFullscreen()
 	{
-		try
+		IntPtr window = GameGuard.Foreground;
+		if (window == IntPtr.Zero)
 		{
-			IntPtr foregroundWindow = Native.GetForegroundWindow();
-			if (foregroundWindow == IntPtr.Zero)
+			// Windows can briefly return NULL during Alt+Tab. A process can remain
+			// alive long after its fullscreen window disappears.
+			_noForegroundSince ??= Environment.TickCount64;
+			if (_fullscreen && Environment.TickCount64 - _noForegroundSince.Value >= 500 && !GameGuard.Exclusive)
 			{
-				if (!_fullscreen || FgPid <= 0)
-				{
-					return;
-				}
-				bool flag;
-				try
-				{
-					using Process process = Process.GetProcessById(FgPid);
-					flag = !process.HasExited;
-				}
-				catch
-				{
-					flag = false;
-				}
-				if (!flag)
-				{
-					ResetFullscreen();
-				}
+				ResetFullscreen();
 			}
-			else
+			return;
+		}
+		_noForegroundSince = null;
+		if (window == _own)
+		{
+			return;
+		}
+		Native.GetWindowThreadProcessId(window, out uint pid);
+		if (pid == 0 || pid == Environment.ProcessId || window == Native.GetShellWindow() || window == Native.GetDesktopWindow() ||
+			Native.ClassName(window) is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
+		{
+			ResetFullscreen();
+			return;
+		}
+		string name = FgPid == pid ? FgName : "";
+		if (name.Length == 0)
+		{
+			try
 			{
-				if (foregroundWindow == _own)
-				{
-					return;
-				}
-				bool flag2 = false;
-				bool flag3 = false;
-				int num = 0;
-				string pname = "";
-				string text = Native.ClassName(foregroundWindow);
-				if (foregroundWindow != Native.GetShellWindow() && foregroundWindow != Native.GetDesktopWindow() && text != "Progman" && text != "WorkerW" && text != "Shell_TrayWnd" && text != "Shell_SecondaryTrayWnd")
-				{
-					Native.GetWindowRect(foregroundWindow, out var r);
-					IntPtr mon = Native.MonitorFromWindow(foregroundWindow, 2u);
-					Native.MONITORINFO mi = new Native.MONITORINFO
-					{
-						cbSize = Marshal.SizeOf<Native.MONITORINFO>()
-					};
-					if (Native.GetMonitorInfo(mon, ref mi))
-					{
-						Native.RECT rcMonitor = mi.rcMonitor;
-						flag2 = r.Left <= rcMonitor.Left && r.Top <= rcMonitor.Top && r.Right >= rcMonitor.Right && r.Bottom >= rcMonitor.Bottom;
-					}
-					if (!flag2 && r.Right - r.Left >= 640 && r.Bottom - r.Top >= 480 && (GetWindowLong(foregroundWindow, -16) & 0xC00000) != 12582912 && Native.ExclusiveGame)
-					{
-						flag2 = true;
-					}
-					if (flag2)
-					{
-						int windowLong = GetWindowLong(foregroundWindow, -16);
-						bool flag4 = (windowLong & 0xC00000) == 12582912 || (windowLong & 0x40000) != 0;
-						if (IsZoomed(foregroundWindow) && flag4)
-						{
-							flag2 = false;
-						}
-						if (DwmGetWindowAttribute(foregroundWindow, 14, out var value, 4) == 0 && value != 0)
-						{
-							flag2 = false;
-						}
-					}
-					Native.GetWindowThreadProcessId(foregroundWindow, out var pid);
-					num = (int)pid;
-					try
-					{
-						pname = Process.GetProcessById(num).ProcessName;
-					}
-					catch
-					{
-					}
-					if (pname.Equals("AxelIsland", StringComparison.OrdinalIgnoreCase))
-					{
-						return;
-					}
-					if (CaptureTools.Contains(pname))
-					{
-						flag2 = false;
-					}
-					if (WallpaperApps.Contains(pname))
-					{
-						flag2 = false;
-					}
-					else if (flag2 && IsWallpaperWindow(foregroundWindow, num))
-					{
-						flag2 = false;
-					}
-					flag3 = Settings.Current.HiddenApps.Any((string a) => string.Equals(a, pname, StringComparison.OrdinalIgnoreCase));
-				}
-				bool flag5 = flag2 || flag3;
-				string text2 = flag5 + "|" + num + "|" + flag3;
-				FgPid = num;
-				FgName = pname;
-				FgHiddenApp = flag3;
-				if (text2 != _fsKey)
-				{
-					bool fullscreen = _fullscreen;
-					_fsKey = text2;
-					_fullscreen = flag5;
-					if (flag5 || fullscreen)
-					{
-						this.FullscreenChanged?.Invoke(flag5);
-					}
-				}
+				using Process process = Process.GetProcessById((int)pid);
+				name = process.ProcessName;
+			}
+			catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+			{
+				// The foreground process may be protected or may have exited.
 			}
 		}
-		catch
-		{
-		}
+		IntPtr monitor = Native.MonitorFromWindow(window, 2u);
+		bool fullscreen = !CaptureTools.Contains(name) && !WallpaperApps.Contains(name)
+			&& Native.IsFullscreenWindow(window, monitor) && !IsWallpaperWindow(window, (int)pid);
+		bool hidden = Settings.Current.HiddenApps.Contains(name, StringComparer.OrdinalIgnoreCase);
+		SetForeground((int)pid, name, monitor, fullscreen, hidden);
 	}
 
 	private void PollDesktops()
@@ -390,7 +326,8 @@ public sealed class SystemWatchers
 			byte[] array2 = registryKey.GetValue("CurrentVirtualDesktop") as byte[];
 			if (array2 == null)
 			{
-				int sessionId = Process.GetCurrentProcess().SessionId;
+				using Process process = Process.GetCurrentProcess();
+				int sessionId = process.SessionId;
 				using RegistryKey registryKey2 = Registry.CurrentUser.OpenSubKey($"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\{sessionId}\\VirtualDesktops");
 				array2 = registryKey2?.GetValue("CurrentVirtualDesktop") as byte[];
 			}
@@ -423,10 +360,34 @@ public sealed class SystemWatchers
 
 	private void PollDownloads()
 	{
+		// OnFile and this timer run on the same Dispatcher. Expire duplicate
+		// notifications even when the user has stopped downloading files.
+		DateTime cutoff = DateTime.Now.AddSeconds(-8);
+		foreach (var pair in _recent)
+		{
+			if (pair.Value < cutoff)
+			{
+				_recent.Remove(pair.Key);
+			}
+		}
+		if (!Settings.Current.ShowDownloads)
+		{
+			Download = null;
+			_nextDownloadScan = 0;
+			return;
+		}
+		long now = Environment.TickCount64;
+		if (_fsw != null && !Download.HasValue && now < _nextDownloadScan && Volatile.Read(ref _downloadsDirty) == 0)
+		{
+			return;
+		}
 		if (Interlocked.CompareExchange(ref _dlBusy, 1, 0) != 0)
 		{
 			return;
 		}
+		// Keep a recovery scan in case the watcher missed events.
+		Interlocked.Exchange(ref _downloadsDirty, 0);
+		_nextDownloadScan = now + 15000;
 		Task.Run(delegate
 		{
 			try
@@ -444,7 +405,7 @@ public sealed class SystemWatchers
 	{
 		try
 		{
-			string path = Native.DownloadsFolder();
+			string path = _fsw?.Path ?? Native.DownloadsFolder();
 			if (!Directory.Exists(path))
 			{
 				return;
@@ -452,10 +413,13 @@ public sealed class SystemWatchers
 			DateTime now = DateTime.Now;
 			HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 			(string name, long bytes, double speed)? best = null;
-			foreach (FileInfo item2 in new DirectoryInfo(path).EnumerateFiles())
+			var candidates = new FileSystemEnumerable<FileInfo>(path, static (ref FileSystemEntry entry) => (FileInfo)entry.ToFileSystemInfo(), new EnumerationOptions { AttributesToSkip = 0 })
 			{
-				string text = item2.Extension.ToLowerInvariant();
-				if (!((ReadOnlySpan<string>)TempExt).Contains(text) || text == ".tmp" || (now - item2.LastWriteTime).TotalSeconds > 20.0)
+				ShouldIncludePredicate = static (ref FileSystemEntry entry) => !entry.IsDirectory && IsPartialDownload(entry.FileName)
+			};
+			foreach (FileInfo item2 in candidates)
+			{
+				if ((now - item2.LastWriteTime).TotalSeconds > 20.0)
 				{
 					continue;
 				}
@@ -511,24 +475,42 @@ public sealed class SystemWatchers
 			_fsw = new FileSystemWatcher(path)
 			{
 				IncludeSubdirectories = false,
-				EnableRaisingEvents = true
+				NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
 			};
+			_fsw.Error += (_, _) => Volatile.Write(ref _downloadsDirty, 1);
+			_fsw.Changed += (_, e) => Volatile.Write(ref _downloadsDirty, 1);
 			_fsw.Created += delegate(object s, FileSystemEventArgs e)
 			{
+				Volatile.Write(ref _downloadsDirty, 1);
 				OnFile(e.FullPath);
 			};
 			_fsw.Renamed += delegate(object s, RenamedEventArgs e)
 			{
+				Volatile.Write(ref _downloadsDirty, 1);
 				if (string.IsNullOrEmpty(e.OldName) || FromTemp(e.OldFullPath))
 				{
 					OnFile(e.FullPath);
 				}
 			};
+			_fsw.EnableRaisingEvents = true;
 		}
 		catch (Exception ex)
 		{
 			Log.Write(ex);
 		}
+	}
+
+	private static bool IsPartialDownload(ReadOnlySpan<char> fileName)
+	{
+		ReadOnlySpan<char> extension = Path.GetExtension(fileName);
+		foreach (string suffix in TempExt)
+		{
+			if (suffix != ".tmp" && extension.Equals(suffix, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static bool IsTemp(string path)
@@ -556,7 +538,7 @@ public sealed class SystemWatchers
 
 	private void OnFile(string path)
 	{
-		if (IsTemp(path))
+		if (!Settings.Current.ShowDownloads || IsTemp(path))
 		{
 			return;
 		}

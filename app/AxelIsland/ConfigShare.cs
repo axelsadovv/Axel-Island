@@ -298,7 +298,7 @@ public static class ConfigShare
 		Add("color", true, Color, "IslandColor", "TextColor");
 		Add("glass", true, Bool, "LiquidGlass");
 		Add("island", true, Word(ThemeManager.Glows.Select((GlowDef g) => g.Id).ToArray()), "Glow");
-		Add("island", true, Bool, "EdgeStyle", "LiquidEdge", "NotchMode", "MiniIsland", "MusicReactive", "BeatCircles", "CoverMirror", "LyricsInPill", "WeatherInPill", "MusicInPill", "PillSeconds", "PillDate", "PillLayout");
+		Add("island", true, Bool, "EdgeStyle", "LiquidEdge", "Shadows", "NotchMode", "MiniIsland", "MusicReactive", "BeatCircles", "CoverMirror", "LyricsInPill", "WeatherInPill", "MusicInPill", "PillSeconds", "PillDate", "PillLayout");
 		Add("island", true, Num(0.8, 1.3), "Scale");
 		Add("island", true, Num(-1.0, 1.0), "IslandPosX");
 		Add("island", true, Int(20, 100), "IslandOpacity");

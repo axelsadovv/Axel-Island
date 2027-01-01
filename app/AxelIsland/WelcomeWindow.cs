@@ -379,7 +379,6 @@ public sealed class WelcomeWindow : Window
 				Background = Brushes.Transparent
 			};
 			stackPanel.Children.Add(border);
-			bool flag2 = false;
 			TextBlock element2 = T(Loc.T(t.Name), 12.0, flag, flag ? "FgBrush" : "FgDimBrush", 6.0);
 			stackPanel.Children.Add(element2);
 			string tid = id;

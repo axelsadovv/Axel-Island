@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
@@ -9,24 +9,20 @@ namespace AxelIsland;
 
 public sealed class HolidayLayer : FrameworkElement
 {
-	private sealed class Flake
-	{
-		public double X;
+	// The pompom reaches 33 DIPs left of the host, the longest hanging
+	// strand reaches 45 below it (including the bulb's radial glow).
+	internal const double HatPadding = 36;
+	internal const double StrandPadding = 48;
+	internal static bool HasHat => Holiday.Active && Settings.Current.SantaHat;
+	internal static bool HasStrands => Holiday.Active && Settings.Current.Garland != "off" &&
+		(Settings.Current.GarlandStyle ?? "sag") == "sag";
 
-		public double Y;
-
-		public double Vx;
-
-		public double Vy;
-
-		public double R;
-
-		public double Life;
-
-		public double Max;
-	}
-
-	private readonly FrameworkElement _host;
+	private Rect _island;
+	private double _radius;
+	private Point _leftAnchor;
+	private Point _rightAnchor;
+	private readonly List<Point> _anchors = new();
+	private readonly List<Point> _lights = new();
 
 	private readonly Path _shape;
 
@@ -35,15 +31,11 @@ public sealed class HolidayLayer : FrameworkElement
 		Interval = TimeSpan.FromMilliseconds(66L)
 	};
 
-	private readonly List<Flake> _flakes = new List<Flake>();
-
-	private static readonly Random Rnd = new Random();
+	private readonly System.Diagnostics.Stopwatch _clock = new();
 
 	private double _time;
 
 	private double _lastW;
-
-	private double _spawnAcc;
 
 	public Func<double> MusicLevel;
 
@@ -59,10 +51,6 @@ public sealed class HolidayLayer : FrameworkElement
 		C("#FF9F0A"),
 		C("#FFCF6B")
 	};
-
-	private double _fw;
-
-	private double _fh;
 
 	private static readonly Brush[,] GlowCache = new Brush[7, 16];
 
@@ -84,6 +72,11 @@ public sealed class HolidayLayer : FrameworkElement
 
 	private double _hatKick;
 
+	// _hatKick changes in steps on the 66 ms tick; the drawn value eases towards it.
+	private double _hatSway;
+
+	private double _hatSwayAt;
+
 	private static readonly Pen Wire = FrzP(new Pen(new SolidColorBrush(Color.FromArgb(235, 38, 38, 40)), 1.3)
 	{
 		StartLineCap = PenLineCap.Round,
@@ -93,7 +86,19 @@ public sealed class HolidayLayer : FrameworkElement
 
 	private static readonly Pen WireHi = FrzP(new Pen(new SolidColorBrush(Color.FromArgb(70, byte.MaxValue, byte.MaxValue, byte.MaxValue)), 0.5));
 
-	public bool Paused { get; set; }
+	private bool _paused;
+
+	public bool Paused
+	{
+		get => _paused;
+		set
+		{
+			if (_paused == value) return;
+			_paused = value;
+			UpdateTimer();
+			if (!_paused) InvalidateVisual();
+		}
+	}
 
 	public bool Hidden
 	{
@@ -111,55 +116,53 @@ public sealed class HolidayLayer : FrameworkElement
 		}
 	}
 
-	private static bool CapOn
-	{
-		get
-		{
-			if (Settings.Current.SnowCap)
-			{
-				return Settings.Current.ScreenSnow;
-			}
-			return false;
-		}
-	}
+	private static bool CapOn => Settings.Current.SnowCap && Settings.Current.ScreenSnow && !Settings.Current.EdgeStyle;
 
 	private static Color C(string s)
 	{
 		return (Color)ColorConverter.ConvertFromString(s);
 	}
 
-	public HolidayLayer(FrameworkElement host, Path shape)
+	public HolidayLayer(Path shape)
 	{
-		_host = host;
 		_shape = shape;
-		base.IsHitTestVisible = false;
-		_t.Tick += delegate
-		{
-			Step();
-		};
+		IsHitTestVisible = false;
+		_t.Tick += (_, _) => Step();
+		IsVisibleChanged += (_, _) => UpdateTimer();
 	}
 
 	public void Refresh()
 	{
-		bool flag = !_hidden && Holiday.Active && (CapOn || Settings.Current.SantaHat || Settings.Current.Garland != "off");
-		base.Visibility = ((!flag) ? Visibility.Collapsed : Visibility.Visible);
-		if (flag)
+		bool show = !_hidden && Holiday.Active && (CapOn || Settings.Current.SantaHat || Settings.Current.Garland != "off");
+		Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+		_flatFor = null;
+		_flat = null;
+		_anchors.Clear();
+		UpdateTimer();
+		InvalidateVisual();
+	}
+
+	private void UpdateTimer()
+	{
+		if (IsVisible && !Paused && (Settings.Current.SantaHat || Settings.Current.Garland != "off"))
 		{
+			_clock.Start();
 			_t.Start();
 		}
 		else
 		{
 			_t.Stop();
-			_flakes.Clear();
+			_clock.Stop();
+			_hatKick = _hatSway = _lastW = 0;
 		}
-		InvalidateVisual();
 	}
 
-	public void Follow(double w, double h)
+	public void Follow(double width, double height, double inset, double radius)
 	{
-		_fw = w;
-		_fh = h;
-		if (!Paused && base.Visibility == Visibility.Visible)
+				// In docked mode the first 22 DIPs of the host are above the screen.
+		_island = new Rect(0, inset, width, height);
+		_radius = radius;
+		if (!Paused && IsVisible)
 		{
 			InvalidateVisual();
 		}
@@ -171,22 +174,6 @@ public sealed class HolidayLayer : FrameworkElement
 		for (int i = 0; i <= n; i++)
 		{
 			array[i] = (0.0, 1.0);
-		}
-		if (_shape.Data == null)
-		{
-			return array;
-		}
-		if (_flatFor != _shape.Data)
-		{
-			_flatFor = _shape.Data;
-			try
-			{
-				_flat = _shape.Data.GetFlattenedPathGeometry(0.5, ToleranceType.Absolute);
-			}
-			catch
-			{
-				_flat = null;
-			}
 		}
 		if (_flat == null)
 		{
@@ -253,21 +240,6 @@ public sealed class HolidayLayer : FrameworkElement
 		return array;
 	}
 
-	private Rect IslandRect()
-	{
-		try
-		{
-			Point point = _host.TranslatePoint(new Point(_host.ActualWidth / 2.0, 0.0), this);
-			double num = ((_fw > 0.0) ? _fw : _host.ActualWidth);
-			double height = ((_fh > 0.0) ? _fh : _host.ActualHeight);
-			return new Rect(point.X - num / 2.0, point.Y, num, height);
-		}
-		catch
-		{
-			return Rect.Empty;
-		}
-	}
-
 	private static Brush BulbGlow(int ci, int lv)
 	{
 		Brush brush = GlowCache[ci, lv];
@@ -298,40 +270,13 @@ public sealed class HolidayLayer : FrameworkElement
 
 	private void Step()
 	{
-		if (Paused || !base.IsVisible)
+		_time = _clock.Elapsed.TotalSeconds;
+		if (_lastW > 0 && Math.Abs(_island.Width - _lastW) > 3)
 		{
-			return;
-		}
-		double totalSeconds = _t.Interval.TotalSeconds;
-		_time += totalSeconds;
-		Rect rect = IslandRect();
-		if (rect.IsEmpty || rect.Width < 10.0)
-		{
-			return;
-		}
-		_ = (double)Math.Clamp(Settings.Current.SnowAmount, 10, 200) / 100.0;
-		if (_lastW > 0.0 && Math.Abs(rect.Width - _lastW) > 3.0)
-		{
-			_hatKick = Math.Clamp(_hatKick + (rect.Width - _lastW) * 0.08, -10.0, 10.0);
+			_hatKick = Math.Clamp(_hatKick + (_island.Width - _lastW) * 0.08, -10, 10);
 		}
 		_hatKick *= 0.9;
-		_lastW = rect.Width;
-		for (int num = _flakes.Count - 1; num >= 0; num--)
-		{
-			Flake flake = _flakes[num];
-			flake.Life += totalSeconds;
-			flake.X += (flake.Vx + Math.Sin(_time * 2.0 + flake.Y * 0.05) * 6.0) * totalSeconds;
-			flake.Y += flake.Vy * totalSeconds;
-			flake.Vy = Math.Min(flake.Vy + 30.0 * totalSeconds, 45.0);
-			if (flake.Life > flake.Max || flake.Y > base.ActualHeight)
-			{
-				_flakes.RemoveAt(num);
-			}
-		}
-		if (_flakes.Count > 400)
-		{
-			_flakes.RemoveRange(0, _flakes.Count - 400);
-		}
+		_lastW = _island.Width;
 		InvalidateVisual();
 	}
 
@@ -350,23 +295,31 @@ public sealed class HolidayLayer : FrameworkElement
 	private void DrawSantaHat(DrawingContext dc, Rect r)
 	{
 		double num = Math.Clamp(Math.Min(r.Height, 40.0) / 36.0, 0.85, 1.1);
-		double offsetX = r.Left + 4.0 * num;
-		double offsetY = r.Top + Math.Min(r.Height / 2.0, 18.0 * num);
-		double num2 = Math.Sin(_time * 2.1) * 4.0 + _hatKick;
-		dc.PushTransform(new TranslateTransform(offsetX, offsetY));
-		dc.PushTransform(new RotateTransform(-76.0 + num2 * 0.6));
+		double dt = Math.Clamp(_time - _hatSwayAt, 0, 0.1);
+		_hatSwayAt = _time;
+		_hatSway += (_hatKick - _hatSway) * (1 - Math.Exp(-dt * 9));
+		double sway = Math.Sin(_time * 2.1) * 4 + _hatSway;
+		double angle = (r.Top > 0 ? -86 : -76) + sway * 0.6;
+		Point pompom = new Point(10 + sway * 0.5, -26);
+		double radians = angle * Math.PI / 180;
+		double pompomTop = pompom.X * Math.Sin(radians) + pompom.Y * Math.Cos(radians) - 5;
+		double clearance = r.Top > 0 ? 0 : 8;
+		double minY = (1 - Math.Min(-18, pompomTop)) * num - clearance;
+		double y = Math.Max(minY, Math.Min(r.Height / 2, 18 * num));
+		dc.PushTransform(new TranslateTransform(4 * num, r.Top + y));
+		dc.PushTransform(new RotateTransform(angle));
 		dc.PushTransform(new ScaleTransform(num, num));
 		StreamGeometry streamGeometry = new StreamGeometry();
 		using (StreamGeometryContext streamGeometryContext = streamGeometry.Open())
 		{
 			streamGeometryContext.BeginFigure(new Point(-13.0, -3.0), isFilled: true, isClosed: true);
-			streamGeometryContext.BezierTo(new Point(-11.0, -14.0), new Point(-3.0, -24.0), new Point(9.0 + num2 * 0.4, -25.0), isStroked: true, isSmoothJoin: true);
+			streamGeometryContext.BezierTo(new Point(-11.0, -14.0), new Point(-3.0, -24.0), new Point(9.0 + sway * 0.4, -25.0), isStroked: true, isSmoothJoin: true);
 			streamGeometryContext.BezierTo(new Point(6.0, -19.0), new Point(9.0, -11.0), new Point(13.0, -3.0), isStroked: true, isSmoothJoin: true);
 		}
 		streamGeometry.Freeze();
 		dc.DrawGeometry(HatRed, HatEdge, streamGeometry);
 		dc.DrawRoundedRectangle(HatFur, HatEdge, new Rect(-16.0, -7.0, 32.0, 9.0), 4.5, 4.5);
-		dc.DrawEllipse(HatFur, HatEdge, new Point(10.0 + num2 * 0.5, -26.0), 4.6, 4.6);
+		dc.DrawEllipse(HatFur, HatEdge, pompom, 4.6, 4.6);
 		dc.Pop();
 		dc.Pop();
 		dc.Pop();
@@ -380,6 +333,10 @@ public sealed class HolidayLayer : FrameworkElement
 			if (garland == "music")
 			{
 				return 0.2 + 0.8 * Math.Clamp(level * (0.6 + 0.4 * Math.Sin((double)i * 1.3 + _time * 6.0)), 0.0, 1.0);
+			}
+			if (s.GarlandStyle == "edge")
+			{
+				return 0.3 + 0.7 * ((Math.Sin(_time * (2.2 + i % 5 * 0.7) + i * 2.1) + 1) / 2);
 			}
 			return 0.45 + 0.55 * ((Math.Sin(_time * (1.6 + (double)(i % 5) * 0.5) + (double)i * 2.1) + 1.0) / 2.0);
 		}
@@ -397,142 +354,162 @@ public sealed class HolidayLayer : FrameworkElement
 		}
 	}
 
-	private void DrawSagGarland(DrawingContext dc, Rect r, Settings s)
+	// Walk the flattened outline once per geometry, not once per lamp per tick.
+	// Keep the spacing stable as the island expands. New lights enter near the hat.
+	private void LayoutGarland(Rect r, bool sag)
 	{
-		if (_flatFor != _shape.Data)
+		_anchors.Clear();
+		double spacing = sag ? 24 : 15;
+		double distance = sag ? 0 : spacing / 2;
+		foreach (PathFigure figure in _flat.Figures)
 		{
-			_flatFor = _shape.Data;
-			try
+			Point start = Visible(figure.StartPoint);
+			Point from = start;
+			foreach (PathSegment segment in figure.Segments)
 			{
-				_flat = _shape.Data.GetFlattenedPathGeometry(0.5, ToleranceType.Absolute);
+				if (segment is PolyLineSegment poly)
+				{
+					foreach (Point point in poly.Points) AddSegment(Visible(point));
+				}
+				else if (segment is LineSegment line)
+				{
+					AddSegment(Visible(line.Point));
+				}
 			}
-			catch
+			AddSegment(start);
+			if (_anchors.Count > 1 && (_anchors[^1] - _anchors[0]).Length < spacing * 0.55)
 			{
-				_flat = null;
+				_anchors.RemoveAt(_anchors.Count - 1);
 			}
-		}
-		PathGeometry flat = _flat;
-		if (flat == null)
-		{
-			return;
-		}
-		bool flag = (s.GarlandColors ?? "warm") == "warm";
-		double level = MusicLevel?.Invoke() ?? 0.0;
-		int num = Math.Clamp((int)(2.0 * (r.Width + Math.Min(r.Height, 200.0)) / 24.0), 10, 120);
-		Point[] array = new Point[num];
-		for (int i = 0; i < num; i++)
-		{
-			flat.GetPointAtFractionLength((double)i / (double)num, out var point, out var tangent);
-			double num2 = Math.Sqrt(tangent.X * tangent.X + tangent.Y * tangent.Y);
-			double num3 = ((num2 > 0.0) ? (tangent.Y / num2) : 0.0);
-			double num4 = ((num2 > 0.0) ? ((0.0 - tangent.X) / num2) : 0.0);
-			double num5 = Math.Min(point.Y + num4 * 2.5, r.Height + 1.5);
-			array[i] = new Point(r.Left + point.X + num3 * 2.5, r.Top + num5);
-		}
-		StreamGeometry streamGeometry = new StreamGeometry();
-		List<Point> list = new List<Point>(num + 6);
-		using (StreamGeometryContext streamGeometryContext = streamGeometry.Open())
-		{
-			streamGeometryContext.BeginFigure(array[0], isFilled: false, isClosed: false);
-			for (int j = 0; j < num; j++)
+
+			void AddSegment(Point to)
 			{
-				Point point2 = array[j];
-				Point point3 = array[(j + 1) % num];
-				double num6 = point3.X - point2.X;
-				double num7 = point3.Y - point2.Y;
-				double num8 = Math.Sqrt(num6 * num6 + num7 * num7);
-				double num9 = ((num8 > 0.0) ? (Math.Abs(num6) / num8) : 0.0);
-				bool flag2 = (point2.Y + point3.Y) / 2.0 > r.Top + r.Height / 2.0;
-				double num10 = Math.Sin(_time * 1.3 + (double)j * 0.7) * 0.6;
-				double num11 = num9 * (flag2 ? 7.5 : 4.2) + 0.6 + num10;
-				Point point4 = new Point((point2.X + point3.X) / 2.0, (point2.Y + point3.Y) / 2.0 + num11 * 2.0);
-				streamGeometryContext.QuadraticBezierTo(point4, point3, isStroked: true, isSmoothJoin: true);
-				list.Add(new Point((point2.X + point3.X) / 2.0, (point2.Y + point3.Y) / 2.0 + num11 + 1.5));
-			}
-			(int, double)[] array2 = new(int, double)[2]
-			{
-				(-1, 34.0),
-				(1, 26.0)
-			};
-			for (int k = 0; k < array2.Length; k++)
-			{
-				(int, double) tuple = array2[k];
-				int item = tuple.Item1;
-				double item2 = tuple.Item2;
-				double num12 = ((item < 0) ? (r.Left + Math.Min(r.Height / 2.0, 18.0) * 0.7) : (r.Right - Math.Min(r.Height / 2.0, 18.0) * 0.7));
-				Point startPoint = new Point(num12, r.Top + r.Height + 1.0);
-				double num13 = Math.Sin(_time * 1.7 + (double)item) * 4.0;
-				Point point5 = new Point(num12 + (double)(item * 6) + num13, startPoint.Y + item2);
-				streamGeometryContext.BeginFigure(startPoint, isFilled: false, isClosed: false);
-				streamGeometryContext.BezierTo(new Point(num12 + (double)(item * 2), startPoint.Y + item2 * 0.35), new Point(point5.X - (double)(item * 4), point5.Y - item2 * 0.3), point5, isStroked: true, isSmoothJoin: true);
-				list.Add(new Point(num12 + (double)(item * 3) + num13 * 0.4, startPoint.Y + item2 * 0.5));
-				list.Add(new Point(point5.X, point5.Y + 2.0));
+				Vector delta = to - from;
+				double length = delta.Length;
+				if (length < 0.001) return;
+				Vector direction = delta / length;
+				while (distance < length)
+				{
+					Point light = from + direction * distance;
+					if (sag) light += new Vector(direction.Y, -direction.X) * 2.5;
+					if (r.Top > 0) light.Y = Math.Max(r.Top + (sag ? 2.0 : 7.0), light.Y);
+					_anchors.Add(light);
+					distance += spacing;
+				}
+				distance -= length;
+				from = to;
 			}
 		}
-		streamGeometry.Freeze();
-		dc.DrawGeometry(null, Wire, streamGeometry);
-		dc.DrawGeometry(null, WireHi, streamGeometry);
-		for (int l = 0; l < list.Count; l++)
+
+		if (sag && _anchors.Count >= 4)
 		{
-			Bulb(dc, list[l], flag ? 6 : (l % 6), Bright(s, l, level));
+			_leftAnchor = FixCorner(-1);
+			_rightAnchor = FixCorner(1);
 		}
+
+		// The rounded corners are stable throughout a resize. The nearest
+		// evenly spaced node alone would jump by one pitch at a time.
+		Point FixCorner(int side)
+		{
+			double reach = _radius + 2.5;
+			double x = _radius - reach * 0.5;
+			Point corner = new Point(side < 0 ? x : r.Width - x, r.Bottom - _radius + reach * Math.Sqrt(0.75));
+			int closest = 0;
+			for (int i = 1; i < _anchors.Count; i++)
+			{
+				if ((_anchors[i] - corner).LengthSquared < (_anchors[closest] - corner).LengthSquared) closest = i;
+			}
+			_anchors[closest] = corner;
+			return corner;
+		}
+
+		Point Visible(Point p) => new Point(p.X, Math.Max(p.Y, r.Top));
+	}
+
+	private void DrawGarland(DrawingContext dc, Rect r, Settings settings, bool sag)
+	{
+		if (_anchors.Count < 4) return;
+		if (sag) DrawWire(dc, r);
+		var lights = sag ? _lights : _anchors;
+		bool warm = (settings.GarlandColors ?? "warm") == "warm";
+		double level = MusicLevel?.Invoke() ?? 0;
+		for (int i = 0; i < lights.Count; i++)
+		{
+			int color = warm ? 6 : i % (sag ? 6 : Bulbs.Length);
+			double brightness = Bright(settings, i, level);
+			if (sag)
+			{
+				Bulb(dc, lights[i], color, brightness);
+			}
+			else
+			{
+				int lv = Math.Clamp((int)Math.Round(brightness * 15), 0, 15);
+				dc.DrawEllipse(BulbGlow(color, lv), null, lights[i], 6.5, 6.5);
+				dc.DrawEllipse(BulbCore(color, lv), null, lights[i], 2.3, 2.3);
+			}
+		}
+	}
+
+	private void DrawWire(DrawingContext dc, Rect r)
+	{
+		_lights.Clear();
+		var wire = new StreamGeometry();
+		using (var path = wire.Open())
+		{
+			path.BeginFigure(_anchors[0], false, false);
+			for (int i = 0; i < _anchors.Count; i++)
+			{
+				Point a = _anchors[i], b = _anchors[(i + 1) % _anchors.Count];
+				Vector delta = b - a;
+				Point middle = a + delta / 2;
+				double horizontal = Math.Abs(delta.X) / Math.Max(1, delta.Length);
+				bool bottom = middle.Y > r.Top + r.Height / 2;
+				double swing = 0.6 + Math.Sin(_time * 1.3 + i * 0.7) * 0.6;
+				double sag = horizontal * (bottom ? 7.5 : 4.2) + swing;
+				path.QuadraticBezierTo(new Point(middle.X, middle.Y + sag * 2), b, true, true);
+				double lampY = middle.Y + sag + 1.5;
+				if (r.Top > 0) lampY = Math.Max(r.Top + 7.5, lampY);
+				_lights.Add(new Point(middle.X, lampY));
+			}
+			Strand(-1, 34);
+			Strand(1, 26);
+
+			// Attach each tail to an actual wire node, including on rounded corners.
+			void Strand(int side, double drop)
+			{
+				Point anchor = side < 0 ? _leftAnchor : _rightAnchor;
+				double sway = Math.Sin(_time * 1.7 + side) * 4;
+				Point end = new Point(anchor.X + side * 6 + sway, anchor.Y + drop);
+				Point a = new Point(anchor.X + side * 2, anchor.Y + drop * 0.35);
+				Point b = new Point(end.X - side * 4, end.Y - drop * 0.3);
+				path.BeginFigure(anchor, false, false);
+				path.BezierTo(a, b, end, true, true);
+				_lights.Add(anchor + ((a - anchor) * 3 + (b - anchor) * 3 + (end - anchor)) / 8);
+				_lights.Add(new Point(end.X, end.Y + 2));
+			}
+		}
+		wire.Freeze();
+		dc.DrawGeometry(null, Wire, wire);
+		dc.DrawGeometry(null, WireHi, wire);
 	}
 
 	protected override void OnRender(DrawingContext dc)
 	{
-		if (!Holiday.Active)
-		{
-			return;
-		}
-		Rect r = IslandRect();
-		if (r.IsEmpty)
-		{
-			return;
-		}
+		_time = _clock.Elapsed.TotalSeconds;
+		Rect r = _island;
+		if (!Holiday.Active || r.Width <= 0 || r.Height <= 0) return;
 		Settings current = Settings.Current;
-		foreach (Flake flake in _flakes)
-		{
-			double num = Math.Clamp(1.0 - flake.Life / flake.Max, 0.0, 1.0);
-			dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(230.0 * num), byte.MaxValue, byte.MaxValue, byte.MaxValue)), null, new Point(flake.X, flake.Y), flake.R, flake.R);
-		}
-		if (current.Garland != "off" && (current.GarlandStyle ?? "sag") == "sag" && _shape.Data != null)
-		{
-			DrawSagGarland(dc, r, current);
-		}
-		else if (current.Garland != "off" && _shape.Data != null)
+		bool sag = (current.GarlandStyle ?? "sag") == "sag";
+		if (_shape.Data != null && (current.Garland != "off" || CapOn))
 		{
 			if (_flatFor != _shape.Data)
 			{
 				_flatFor = _shape.Data;
-				try
-				{
-					_flat = _shape.Data.GetFlattenedPathGeometry(0.5, ToleranceType.Absolute);
-				}
-				catch
-				{
-					_flat = null;
-				}
-			}
-			PathGeometry flat = _flat;
-			if (flat != null)
-			{
-				int num2 = Math.Clamp((int)(2.0 * (r.Width + r.Height) / 15.0), 8, 160);
-				double num3 = MusicLevel?.Invoke() ?? 0.0;
-				dc.PushTransform(new TranslateTransform(r.Left, r.Top));
-				for (int i = 0; i < num2; i++)
-				{
-					flat.GetPointAtFractionLength(((double)i + 0.5) / (double)num2, out var point, out var _);
-					int ci = i % Bulbs.Length;
-					string garland = current.Garland;
-					double num4 = ((garland == "wave") ? (0.25 + 0.75 * Math.Pow((Math.Sin(_time * 4.0 - (double)i * 0.45) + 1.0) / 2.0, 2.0)) : ((!(garland == "music")) ? (0.3 + 0.7 * ((Math.Sin(_time * (2.2 + (double)(i % 5) * 0.7) + (double)i * 2.1) + 1.0) / 2.0)) : (0.2 + 0.8 * Math.Clamp(num3 * (0.6 + 0.4 * Math.Sin((double)i * 1.3 + _time * 6.0)), 0.0, 1.0))));
-					int lv = Math.Clamp((int)Math.Round(num4 * 15.0), 0, 15);
-					dc.DrawEllipse(BulbGlow(ci, lv), null, point, 6.5, 6.5);
-					dc.DrawEllipse(BulbCore(ci, lv), null, point, 2.3, 2.3);
-				}
-				dc.Pop();
+				_flat = _flatFor.GetFlattenedPathGeometry(0.5, ToleranceType.Absolute);
+				if (current.Garland != "off") LayoutGarland(r, sag);
 			}
 		}
-		if (CapOn && !current.EdgeStyle && r.Width > 30.0)
+		if (CapOn && r.Width > 30.0)
 		{
 			StreamGeometry streamGeometry = new StreamGeometry();
 			using (StreamGeometryContext streamGeometryContext = streamGeometry.Open())
@@ -550,7 +527,7 @@ public sealed class HolidayLayer : FrameworkElement
 					double x = num5 + (num6 - num5) * num9;
 					double num10 = Math.Pow(Math.Sin(Math.PI * num9), 0.5);
 					double num11 = 0.65 + 0.35 * Math.Abs(Math.Sin((double)j * 0.9)) + 0.15 * Math.Sin((double)j * 2.7);
-					streamGeometryContext.LineTo(new Point(x, top + array[j].Item1 - (1.0 + num10 * 4.2 * num7 * num11) * array[j].Item2), isStroked: true, isSmoothJoin: true);
+					streamGeometryContext.LineTo(new Point(x, Math.Max(-7.5, top + array[j].Item1 - (1.0 + num10 * 4.2 * num7 * num11) * array[j].Item2)), isStroked: true, isSmoothJoin: true);
 				}
 				streamGeometryContext.LineTo(new Point(num6, top + array[num8].Item1 + 3.0 * array[num8].Item2), isStroked: true, isSmoothJoin: true);
 				for (int num12 = num8; num12 >= 0; num12--)
@@ -565,6 +542,7 @@ public sealed class HolidayLayer : FrameworkElement
 			streamGeometry.Freeze();
 			dc.DrawGeometry(CapSnow, CapEdge, streamGeometry);
 		}
+		if (current.Garland != "off" && _shape.Data != null) DrawGarland(dc, r, current, sag);
 		if (current.SantaHat && r.Width > 30.0)
 		{
 			DrawSantaHat(dc, r);

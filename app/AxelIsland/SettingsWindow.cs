@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,6 +15,9 @@ namespace AxelIsland;
 public sealed class SettingsWindow : Window
 {
 	private static SettingsWindow _inst;
+
+	private static Rect _bounds = Rect.Empty;
+	private static bool _maximized;
 
 	private readonly SettingsPage _page;
 
@@ -38,46 +40,69 @@ public sealed class SettingsWindow : Window
 
 	public static SettingsWindow Instance => _inst;
 
-	public static bool IsShown
-	{
-		get
-		{
-			if (_inst != null && _inst.IsVisible && _inst.WindowState != WindowState.Minimized)
-			{
-				return _inst.IsActive;
-			}
-			return false;
-		}
-	}
+	public static bool IsShown => _inst is { IsVisible: true, WindowState: not WindowState.Minimized };
 
 	public static void Open(string nav = null)
 	{
-		if (_inst == null)
+		var dispatcher = Application.Current.Dispatcher;
+		if (!dispatcher.CheckAccess())
 		{
-			_inst = new SettingsWindow(Hub.Island.SettingsP);
+			dispatcher.BeginInvoke(() => Open(nav));
+			return;
 		}
-		if (!_inst.IsVisible)
+		if (dispatcher.HasShutdownStarted)
 		{
-			_inst.Show();
-			_inst._page.OnShown();
+			return;
 		}
-		if (_inst.WindowState == WindowState.Minimized)
+
+		SettingsWindow window = _inst ??= new SettingsWindow();
+		if (!window.IsVisible)
 		{
-			_inst.WindowState = WindowState.Normal;
+			try
+			{
+				// Build the requested section before the first layout.
+				window._page.OnShown();
+				window._page.OpenNav(nav ?? Hub.DebugNav ?? "island");
+				window.Show();
+			}
+			catch
+			{
+				window.Close();
+				throw;
+			}
 		}
-		_inst.Activate();
-		_inst._page.OpenNav(nav ?? "island");
+		else if (nav != null)
+		{
+			window._page.OpenNav(nav);
+		}
+		if (window.WindowState == WindowState.Minimized)
+		{
+			window.WindowState = _maximized ? WindowState.Maximized : WindowState.Normal;
+		}
+		window.FitToMonitor();
+		if (!window.IsActive && !window.Activate())
+		{
+			// Raise once without pinning the settings over other applications.
+			Native.SetWindowPos(new WindowInteropHelper(window).Handle, IntPtr.Zero, 0, 0, 0, 0, 0x13);
+		}
 	}
 
-	private SettingsWindow(SettingsPage page)
+	private SettingsWindow()
 	{
-		_page = page;
+		_page = new SettingsPage();
 		base.Title = Loc.T("Axel Island — Настройки");
-		base.Width = 1060.0;
-		base.Height = 740.0;
-		base.MinWidth = 820.0;
-		base.MinHeight = 560.0;
-		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+		Width = _bounds.IsEmpty ? 1060.0 : _bounds.Width;
+		Height = _bounds.IsEmpty ? 740.0 : _bounds.Height;
+		if (_bounds.IsEmpty)
+		{
+			WindowStartupLocation = WindowStartupLocation.CenterScreen;
+		}
+		else
+		{
+			Left = _bounds.Left;
+			Top = _bounds.Top;
+			WindowState = _maximized ? WindowState.Maximized : WindowState.Normal;
+		}
 		base.WindowStyle = WindowStyle.None;
 		base.ResizeMode = ResizeMode.CanResize;
 		try
@@ -180,7 +205,6 @@ public sealed class SettingsWindow : Window
 		base.Content = _root;
 		base.Resources.MergedDictionaries.Add(ThemeManager.Saved);
 		ApplyTheme();
-		Settings.Changed += ApplyTheme;
 		_snowTimer.Tick += delegate
 		{
 			SnowTick();
@@ -198,6 +222,8 @@ public sealed class SettingsWindow : Window
 		base.SourceInitialized += delegate
 		{
 			IntPtr handle = new WindowInteropHelper(this).Handle;
+			HwndSource.FromHwnd(handle)?.AddHook(AdjustMaximizedBounds);
+			FitToMonitor();
 			int value = 2;
 			DwmSetWindowAttribute(handle, 33, ref value, 4);
 			int value2 = ((!ThemeManager.SavedLight) ? 1 : 0);
@@ -210,12 +236,95 @@ public sealed class SettingsWindow : Window
 				Close();
 			}
 		};
-		base.Closing += delegate(object? s, CancelEventArgs e)
+		StateChanged += delegate
 		{
-			e.Cancel = true;
-			_page.OnHidden();
-			Hide();
+			// WPF keeps IsVisible true while minimized. Stop live preview animations too.
+			bool minimized = WindowState == WindowState.Minimized;
+			_page.Visibility = minimized ? Visibility.Hidden : Visibility.Visible;
+			if (!minimized)
+			{
+				_maximized = WindowState == WindowState.Maximized;
+			}
+			UpdateSnow();
 		};
+		DpiChanged += delegate
+		{
+			Dispatcher.BeginInvoke(FitToMonitor, DispatcherPriority.Loaded);
+		};
+		Closing += delegate
+		{
+			if (!RestoreBounds.IsEmpty)
+			{
+				_bounds = RestoreBounds;
+			}
+		};
+		Closed += delegate
+		{
+			_inst = null;
+			Settings.Changed -= ApplyTheme;
+			_snowTimer.Stop();
+			_page.OnHidden();
+		};
+		Settings.Changed += ApplyTheme;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	private struct MinMaxInfo
+	{
+		public Native.POINT Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize;
+	}
+
+	private IntPtr AdjustMaximizedBounds(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+	{
+		const int WM_GETMINMAXINFO = 0x24;
+		if (message == WM_GETMINMAXINFO && TryMonitor(hwnd, out var monitor))
+		{
+			// WindowStyle.None otherwise maximizes across the taskbar.
+			var limits = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+			var area = monitor.rcWork;
+			limits.MaxPosition.X = area.Left - monitor.rcMonitor.Left;
+			limits.MaxPosition.Y = area.Top - monitor.rcMonitor.Top;
+			limits.MaxSize.X = area.Right - area.Left;
+			limits.MaxSize.Y = area.Bottom - area.Top;
+			DpiScale dpi = VisualTreeHelper.GetDpi(this);
+			limits.MinTrackSize.X = Math.Min(limits.MaxSize.X, (int)Math.Ceiling(MinWidth * dpi.DpiScaleX));
+			limits.MinTrackSize.Y = Math.Min(limits.MaxSize.Y, (int)Math.Ceiling(MinHeight * dpi.DpiScaleY));
+			Marshal.StructureToPtr(limits, lParam, false);
+			handled = true;
+		}
+		return IntPtr.Zero;
+	}
+
+	private static bool TryMonitor(IntPtr hwnd, out Native.MONITORINFO monitor)
+	{
+		monitor = new Native.MONITORINFO { cbSize = Marshal.SizeOf<Native.MONITORINFO>() };
+		return hwnd != IntPtr.Zero && Native.GetMonitorInfo(Native.MonitorFromWindow(hwnd, 2), ref monitor);
+	}
+
+	private void FitToMonitor()
+	{
+		// GetWindowRect and rcWork are in physical pixels, unlike WPF Width and Height.
+		IntPtr hwnd = new WindowInteropHelper(this).Handle;
+		if (!TryMonitor(hwnd, out var monitor))
+		{
+			return;
+		}
+		var area = monitor.rcWork;
+		DpiScale dpi = VisualTreeHelper.GetDpi(this);
+		MinWidth = Math.Min(820, (area.Right - area.Left) / dpi.DpiScaleX);
+		MinHeight = Math.Min(560, (area.Bottom - area.Top) / dpi.DpiScaleY);
+		if (WindowState != WindowState.Normal || !Native.GetWindowRect(hwnd, out var rect))
+		{
+			return;
+		}
+		int width = Math.Min(rect.Right - rect.Left, area.Right - area.Left);
+		int height = Math.Min(rect.Bottom - rect.Top, area.Bottom - area.Top);
+		int x = Math.Clamp(rect.Left, area.Left, area.Right - width);
+		int y = Math.Clamp(rect.Top, area.Top, area.Bottom - height);
+		if (x != rect.Left || y != rect.Top || x + width != rect.Right || y + height != rect.Bottom)
+		{
+			Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, 0x14);
+		}
 	}
 
 	[DllImport("dwmapi.dll")]
@@ -280,7 +389,7 @@ public sealed class SettingsWindow : Window
 
 	private void UpdateSnow()
 	{
-		bool flag = base.IsVisible && Holiday.Active && Settings.Current.ScreenSnow && !DesktopSnowWindow.Running;
+		bool flag = IsVisible && WindowState != WindowState.Minimized && Holiday.Active && Settings.Current.ScreenSnow && !DesktopSnowWindow.Running;
 		_snow.Visibility = ((!flag) ? Visibility.Collapsed : Visibility.Visible);
 		if (flag && !_snowTimer.IsEnabled)
 		{

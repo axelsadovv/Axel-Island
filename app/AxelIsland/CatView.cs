@@ -26,14 +26,9 @@ public sealed class CatView : FrameworkElement
 		{
 			InvalidateVisual();
 		};
-		base.Loaded += delegate
-		{
-			_t.Start();
-		};
-		base.Unloaded += delegate
-		{
-			_t.Stop();
-		};
+		Loaded += delegate { _t.IsEnabled = IsVisible; };
+		IsVisibleChanged += delegate { _t.IsEnabled = IsVisible && IsLoaded; };
+		Unloaded += delegate { _t.Stop(); };
 	}
 
 	protected override void OnRender(DrawingContext dc)

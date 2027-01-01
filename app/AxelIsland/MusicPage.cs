@@ -97,7 +97,7 @@ public partial class MusicPage : UserControl, IIslandPage
 	{
 		IslandRadio.Changed += delegate
 		{
-			if (base.IsVisible)
+			if (_shown)
 			{
 				UpdateInfo();
 				RefreshRadioList();
@@ -550,7 +550,7 @@ public partial class MusicPage : UserControl, IIslandPage
 		Progress.AddHandler(UIElement.PreviewMouseUpEvent, new MouseButtonEventHandler(Progress_MouseUp), handledEventsToo: true);
 		Hub.Media.Changed += delegate
 		{
-			if (base.IsVisible)
+			if (_shown)
 			{
 				UpdateInfo();
 			}
@@ -558,7 +558,7 @@ public partial class MusicPage : UserControl, IIslandPage
 		Hub.Media.LyricsChanged += delegate
 		{
 			_lastIdx = -2;
-			if (base.IsVisible)
+			if (_shown)
 			{
 				UpdateLyrics();
 			}
@@ -819,7 +819,9 @@ public partial class MusicPage : UserControl, IIslandPage
 		}
 	}
 
-	private void Prev_Click(object s, RoutedEventArgs e)
+	private void Prev_Click(object s, RoutedEventArgs e) => PreviousTrack();
+
+	internal static void PreviousTrack()
 	{
 		if (RadioMode)
 		{
@@ -831,7 +833,9 @@ public partial class MusicPage : UserControl, IIslandPage
 		}
 	}
 
-	private void Play_Click(object s, RoutedEventArgs e)
+	private void Play_Click(object s, RoutedEventArgs e) => TogglePlayback();
+
+	internal static void TogglePlayback()
 	{
 		if (RadioMode || !Hub.Media.HasMedia)
 		{
@@ -843,7 +847,9 @@ public partial class MusicPage : UserControl, IIslandPage
 		}
 	}
 
-	private void Next_Click(object s, RoutedEventArgs e)
+	private void Next_Click(object s, RoutedEventArgs e) => NextTrack();
+
+	internal static void NextTrack()
 	{
 		if (RadioMode)
 		{

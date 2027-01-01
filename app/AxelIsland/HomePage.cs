@@ -84,6 +84,8 @@ public partial class HomePage : UserControl, IIslandPage
 		}
 	}
 
+	private bool _shown;
+
 	public HomePage()
 	{
 		InitializeComponent();
@@ -92,8 +94,6 @@ public partial class HomePage : UserControl, IIslandPage
 			HomeArtGlow.Effect = null;
 			HomeArtGlow.Visibility = Visibility.Collapsed;
 		}
-		Hub.Media.Changed += UpdateMusic;
-		Hub.Weather.Changed += UpdateWeather;
 		_subsTip = (string)SubsBtn.ToolTip;
 		_commandTip = (string)CommandBtn.ToolTip;
 		LiveSubs.StateChanged += delegate(bool on)
@@ -114,14 +114,12 @@ public partial class HomePage : UserControl, IIslandPage
 		};
 		Hub.Clipboard.History.CollectionChanged += delegate
 		{
-			if (base.IsVisible)
+			if (_shown && base.IsVisible)
 			{
 				UpdateRecent();
 				CheckSizeSoon();
 			}
 		};
-		UpdateMusic();
-		UpdateWeather();
 		SliderDrag.Wheel(BlockVolume, HomeVol);
 		SliderDrag.Wheel(BlockBright, HomeBright);
 	}
@@ -148,7 +146,10 @@ public partial class HomePage : UserControl, IIslandPage
 
 	public void OnShown()
 	{
-		UpdateToolTips();
+		if (_shown) return;
+		_shown = true;
+		Hub.Media.Changed += UpdateMusic;
+		Hub.Weather.Changed += UpdateWeather;
 		UpdateToolTips();
 		ApplyToolColors();
 		ApplyBlocks();
@@ -179,7 +180,7 @@ public partial class HomePage : UserControl, IIslandPage
 
 	private void CheckSizeSoon()
 	{
-		if (base.IsVisible)
+		if (_shown && base.IsVisible)
 		{
 			base.Dispatcher.BeginInvoke((Action)delegate
 			{
@@ -190,6 +191,9 @@ public partial class HomePage : UserControl, IIslandPage
 
 	public void OnHidden()
 	{
+		_shown = false;
+		Hub.Media.Changed -= UpdateMusic;
+		Hub.Weather.Changed -= UpdateWeather;
 		_toggleTimer.Stop();
 		if (_adding)
 		{
@@ -314,7 +318,7 @@ public partial class HomePage : UserControl, IIslandPage
 
 	private async void UpdateToggles()
 	{
-		if (_togglesBusy)
+		if (!_shown || _togglesBusy)
 		{
 			return;
 		}
@@ -325,6 +329,7 @@ public partial class HomePage : UserControl, IIslandPage
 			bool? bt = await SystemControl.GetRadioOn(RadioKind.Bluetooth);
 			string kind;
 			(string, bool, (string, bool)?) obj = await Task.Run(() => (SystemControl.WifiName(), SystemControl.VpnActive(out kind), SystemControl.Mic()));
+			if (!_shown) return;
 			string item = obj.Item1;
 			bool item2 = obj.Item2;
 			(string, bool)? item3 = obj.Item3;
@@ -387,7 +392,7 @@ public partial class HomePage : UserControl, IIslandPage
 					Hub.Island.Collapse();
 					Hub.Idle.Show();
 				}));
-				if (base.IsVisible)
+				if (_shown && base.IsVisible)
 				{
 					Hub.Island.RefreshSize();
 				}
