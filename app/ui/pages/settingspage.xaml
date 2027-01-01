@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="VisualWinda.SettingsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:v="clr-namespace:VisualWinda" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<UserControl x:Class="AxelIsland.SettingsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:v="clr-namespace:AxelIsland" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <Style x:Key="StyleCard" TargetType="{x:Type RadioButton}">
             <Setter Property="FrameworkElement.Cursor" Value="Hand" />
@@ -310,7 +310,7 @@
                                         <Image Source="pack://application:,,,/Assets/icon.png" Width="56" Height="56" />
                                         <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                                             <StackPanel.Children>
-                                                <TextBlock Style="{StaticResource T}" FontSize="18" FontWeight="SemiBold" Text="Visual Winda" />
+                                                <TextBlock Style="{StaticResource T}" FontSize="18" FontWeight="SemiBold" Text="Axel Island" />
                                                 <TextBlock x:Name="VersionText" Style="{StaticResource TDim}" Margin="0,3,0,0" />
                                             </StackPanel.Children>
                                         </StackPanel>
@@ -319,12 +319,10 @@
                                 <TextBlock Style="{StaticResource TDim}" TextWrapping="Wrap" Text="Живой остров для Windows: музыка с текстом песни, быстрые действия, буфер, заметки, таймер и погода — всё сверху экрана." Margin="0,0,0,14" LineHeight="19" />
                                 <WrapPanel>
                                     <WrapPanel.Children>
-                                        <Button Click="Telegram_Click" Style="{StaticResource Chip}">Наш Telegram-канал<Button.Foreground><DynamicResource ResourceKey="AccentBrush" /></Button.Foreground><Button.ToolTip>@visualwinda: новости и новые версии</Button.ToolTip></Button>
-                                        <Button Click="BugReport_Click" Style="{StaticResource Chip}">Сообщить об ошибке<Button.Foreground><DynamicResource ResourceKey="AccentBrush" /></Button.Foreground><Button.ToolTip>Скопирует отчёт без личных данных — вставьте его автору в Telegram</Button.ToolTip></Button>
-                                        <Button Click="Privacy_Click" Style="{StaticResource Chip}">Какие данные мы храним<Button.Foreground><DynamicResource ResourceKey="FgBrush" /></Button.Foreground></Button>
+                                        <Button Click="BugReport_Click" Style="{StaticResource Chip}">Скопировать отчёт об ошибке<Button.Foreground><DynamicResource ResourceKey="AccentBrush" /></Button.Foreground><Button.ToolTip>Скопирует сведения для диагностики</Button.ToolTip></Button>
                                         <Button Click="OpenFolder_Click" Style="{StaticResource Chip}">Папка с настройками<Button.Foreground><DynamicResource ResourceKey="FgBrush" /></Button.Foreground></Button>
                                         <Button x:Name="ResetBtn" Click="Reset_Click" Style="{StaticResource Chip}">Сбросить настройки<Button.Foreground><DynamicResource ResourceKey="FgBrush" /></Button.Foreground></Button>
-                                        <Button Click="Quit_Click" Style="{StaticResource Chip}">Выйти из Visual Winda<Button.Foreground>#FFFF6961</Button.Foreground></Button>
+                                        <Button Click="Quit_Click" Style="{StaticResource Chip}">Выйти из Axel Island<Button.Foreground>#FFFF6961</Button.Foreground></Button>
                                     </WrapPanel.Children>
                                 </WrapPanel>
                             </StackPanel.Children>

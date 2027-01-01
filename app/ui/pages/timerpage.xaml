@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="VisualWinda.TimerPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:VisualWinda" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<UserControl x:Class="AxelIsland.TimerPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:AxelIsland" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="22,2,18,18">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="170" />

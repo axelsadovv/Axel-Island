@@ -1,0 +1,287 @@
+# Исходные точки входа
+
+Статическая опись до изменений. Выполнение не проверено.
+
+- **AgendaWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **AiPage** — Страница интерфейса. Вызовы и ссылки — Installer, IslandWindow
+  - Сетевые литералы — accounts.google.com, chat.deepseek.com, chat.qwen.ai, chatgpt.com, developer.microsoft.com, gemini.google.com, www.msftconnecttest.com
+- **AnalogFace** — Сервис или модель. Вызовы и ссылки — AnalogWidget
+- **AnalogWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **App** — Сервис или модель. Вызовы и ссылки — AppMatcher, AppNotification, AutoLayout, CalendarService, CallWatcher, ClipboardService
+  - CLI --after, --autorun, --backdrop, --battery, --brightdebug, --brightset, --brightshow, --char, --claude-hook, --clicktest, --copied, --devfake, --eco, --elevated, --failstart, --fakecall, --fakemedia, --faketrack, --filetest, --friendschat, --friendsdemo, --friendsreal, --ghtest, --go, --gpu, --gpustat, --holiday, --hudtest, --installed, --lagdetail, --lang, --layered, --list, --listen, --matchdemo, --matchshow, --matchtest, --nav, --nowidgets, --off, --offerdemo, --page, --phoneshare, --pingtest, --posx, --powertest, --radio, --rings, --safe, --scrollto, --set, --shot, --shotdelay, --shotx, --sizes, --slow, --snowfast, --steamdone, --steamfake, --subs, --subshot, --theme, --uninstall, --updatetest, --webtest, --whatsnew, --wheel
+  - Сетевые литералы — github.com, t.me
+- **AppEntry** — Сервис или модель. Вызовы и ссылки — App, AppIndex, AppMatcher, AppsWidget, ControlPage, HomePage
+- **AppIndex** — Сервис или модель. Вызовы и ссылки — App, AppsWidget, FolderWidget, HomePage, Hub, IslandWindow
+- **AppMatcher** — Сервис или модель. Вызовы и ссылки — MyCommands, VoiceCommands
+- **AppMixer** — Сервис или модель. Вызовы и ссылки — SoundRow
+- **AppNotification** — Сервис или модель. Вызовы и ссылки — IslandWindow, NotificationWatcher
+- **AppsWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **AudioDevices** — Сервис или модель. Вызовы и ссылки — App, HomePage, IslandWindow, PhoneRemote, VoiceDo
+- **AudioPulse** — Сервис или модель. Вызовы и ссылки — IslandWindow, LiveSubs, MusicPage
+- **AudioVolume** — Сервис или модель. Вызовы и ссылки — App, HomePage, IslandWindow, MusicPage, PhoneRemote, VoiceCommands
+- **AudioWatch** — Сервис или модель. Вызовы и ссылки — Hub, IslandWindow
+- **AutoLayout** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, IslandWindow, Pro, Settings, SettingsPage
+- **Autostart** — Сервис или модель. Вызовы и ссылки — App, BugReport, Installer, Settings, SettingsPage, WelcomeWindow
+- **Beta** — Сервис или модель. Вызовы и ссылки — App
+  - Сетевые литералы — t.me, visual-winda-bot.visualwinda.workers.dev
+- **BtDevice** — Сервис или модель. Вызовы и ссылки — BtList, ControlPage
+- **BtList** — Сервис или модель. Вызовы и ссылки — ControlPage
+- **BugReport** — Сервис или модель. Вызовы и ссылки — App, IslandWindow, SettingsPage, TrayIcon
+- **Calc** — Сервис или модель. Вызовы и ссылки — LauncherPage, VoiceParse
+- **CalendarPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+  - Сетевые литералы — calendar.google.com
+- **CalendarService** — Сервис или модель. Вызовы и ссылки — App, CalendarPage, Hub, LauncherPage, VoiceCommands
+- **CalendarWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **CalEvent** — Сервис или модель. Вызовы и ссылки — AgendaWidget, CalendarPage, CalendarService, LauncherPage, StandByWindow, VoiceCommands
+- **CallWatcher** — Сервис или модель. Вызовы и ссылки — App, IslandWindow
+- **CaptureArea** — Сервис или модель. Вызовы и ссылки — ScreenRecorder, ScreenTools, SettingsPage, ShotEditorWindow
+- **CatArt** — Сервис или модель. Вызовы и ссылки — App, CatView, PerchLayer, SettingsPage, WeekCard
+- **CatState** — Сервис или модель. Вызовы и ссылки — CatArt, CatView, IslandWindow, PerchLayer, PowerWatch, SettingsPage
+- **CatView** — Сервис или модель. Вызовы и ссылки — SettingsPage
+- **CharacterControl** — Сервис или модель. Вызовы и ссылки — GamePage, Mascot, PetWidget, PetWindow, SettingsPage, StandByWindow
+- **CharacterDef** — Сервис или модель. Вызовы и ссылки — CharacterControl, Characters, ConfigShare, SettingsPage
+- **Characters** — Сервис или модель. Вызовы и ссылки — CharacterControl, ConfigShare, GamePage, Mascot, PetWidget, PetWindow
+- **ClaudeBridge** — Сервис или модель. Вызовы и ссылки — App, Hub
+- **ClaudePage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **ClaudeQuestion** — Сервис или модель. Вызовы и ссылки — ClaudeBridge, ClaudePage, ClaudeRequest
+- **ClaudeRequest** — Сервис или модель. Вызовы и ссылки — ClaudeBridge, ClaudePage, IslandWindow
+- **ClipboardPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **ClipboardService** — Сервис или модель. Вызовы и ссылки — App, Hub, IslandWindow, ScreenTools
+- **ClipItem** — Сервис или модель. Вызовы и ссылки — App, ClipboardPage, ClipboardService, HomePage, IslandWindow
+- **ClockWidget** — Настройки → виджеты. Вызовы и ссылки — App, WidgetCatalog
+- **ColorPickerWindow** — Отдельное окно. Вызовы и ссылки — ScreenTools
+- **ConfigShare** — Сервис или модель. Вызовы и ссылки — App, Installer, IslandWindow, SettingsPage
+- **ControlPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **CountdownWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **CountRing** — Сервис или модель. Вызовы и ссылки — NewYearMidnight
+- **CurrencyWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+  - Сетевые литералы — api.coingecko.com, open.er-api.com
+- **CursorHider** — Сервис или модель. Вызовы и ссылки — App, Installer
+- **DayForecast** — Сервис или модель. Вызовы и ссылки — ForecastWidget, WeatherPage, WeatherService
+- **DayNight** — Сервис или модель. Вызовы и ссылки — App, SettingsPage, VoiceDo
+- **DesktopIcons** — Сервис или модель. Вызовы и ссылки — App, SettingsPage, TaskbarLook, VoiceDo
+- **DesktopSnowWindow** — Отдельное окно. Вызовы и ссылки — App, IslandWindow, PetWindow, SettingsPage, SettingsWindow
+- **DesktopWidgetWindow** — Отдельное окно. Вызовы и ссылки — App, DesktopSnowWindow, SettingsPage, WidgetManager
+- **DeviceBattery** — Сервис или модель. Вызовы и ссылки — App, ControlPage, IslandWindow, SonyPads
+- **DiceWidget** — Настройки → виджеты. Вызовы и ссылки — App, WidgetCatalog
+- **DictateHold** — Сервис или модель. Вызовы и ссылки — App, VoiceService
+- **DisksWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **EchoCancel** — Сервис или модель. Вызовы и ссылки — EchoMic
+- **EchoMic** — Сервис или модель. Вызовы и ссылки — WakeWord
+- **Elevated** — Сервис или модель. Вызовы и ссылки — App, Autostart, GameMonitor, Installer, QuickTranslate, SetupWindow
+  - Сетевые литералы — schemas.microsoft.com
+- **Emotion** — Сервис или модель. Вызовы и ссылки — CharacterControl, Characters, DesktopSnowWindow, GamePage, IslandWindow, Mascot
+- **Equalizer** — Сервис или модель. Вызовы и ссылки — проверить XAML или динамическую загрузку
+- **EyesControl** — Сервис или модель. Вызовы и ссылки — IslandWindow, Mascot, MirrorIsland, SettingsPage
+- **FaceitWidget** — Настройки → виджеты. Вызовы и ссылки — App, WidgetCatalog
+  - Сетевые литералы — www.faceit.com
+- **FileDropPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **FileIndex** — Сервис или модель. Вызовы и ссылки — LauncherPage
+- **FireworksWindow** — Отдельное окно. Вызовы и ссылки — NewYearMidnight, Pro, VoiceDo
+- **FlashWindow** — Отдельное окно. Вызовы и ссылки — ScreenTools
+- **Fmt** — Сервис или модель. Вызовы и ссылки — ControlPage, DesktopWidgetWindow, DisksWidget, FileDropPage, FocusWidget, FriendFiles
+- **FocusWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **FolderWidget** — Настройки → виджеты. Вызовы и ссылки — App, Installer, WidgetCatalog, WidgetManager
+- **ForecastWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **FrameRate** — Сервис или модель. Вызовы и ссылки — GameMonitor, LiveWallLibrary
+- **FriendFiles** — Сервис или модель. Вызовы и ссылки — App, FileDropPage, Friends, FriendsView
+  - Сетевые литералы — visual-winda-bot.visualwinda.workers.dev
+- **FriendInfo** — Сервис или модель. Вызовы и ссылки — FileDropPage, Friends, FriendsView, HomePage
+- **FriendMsg** — Сервис или модель. Вызовы и ссылки — FriendFiles, Friends, FriendsView
+- **Friends** — Сервис или модель. Вызовы и ссылки — App, FileDropPage, FriendFiles, FriendMsg, FriendsPage, FriendsView
+  - Сетевые литералы — visual-winda-bot.visualwinda.workers.dev
+- **FriendsPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **FriendsView** — Сервис или модель. Вызовы и ссылки — FileDropPage, Friends, FriendsPage, HomePage, IslandWindow, SettingsPage
+- **FxExt** — Сервис или модель. Вызовы и ссылки — проверить XAML или динамическую загрузку
+- **GameGuard** — Сервис или модель. Вызовы и ссылки — ConfigShare, DesktopSnowWindow, GameHud, IslandWindow, KeysOverlayWindow, LiveWall
+- **GameHud** — Сервис или модель. Вызовы и ссылки — App, IslandWindow, SettingsPage
+- **GameMonitor** — Сервис или модель. Вызовы и ссылки — App, IdleWatcher, IslandWindow, SettingsPage
+- **GamePage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **GameRef** — Сервис или модель. Вызовы и ссылки — App, FriendInfo, Friends
+- **GifWidget** — Настройки → виджеты. Вызовы и ссылки — App, WidgetCatalog
+- **GlowDef** — Сервис или модель. Вызовы и ссылки — ConfigShare, IslandWindow, SettingsPage, StandByWindow, ThemeManager
+- **GpuKmt** — Сервис или модель. Вызовы и ссылки — App, SystemStats
+- **H264** — Сервис или модель. Вызовы и ссылки — PhoneLive
+- **HeartEyes** — Сервис или модель. Вызовы и ссылки — NewYearMidnight
+- **Holiday** — Сервис или модель. Вызовы и ссылки — CharacterControl, HolidayLayer, IslandWindow, SettingsPage, SettingsWindow, VoiceDo
+- **HolidayLayer** — Сервис или модель. Вызовы и ссылки — IslandWindow
+- **HomePage** — Страница интерфейса. Вызовы и ссылки — ConfigShare, IslandWindow, SettingsPage
+- **Hotkeys** — Сервис или модель. Вызовы и ссылки — AutoLayout, HomePage, IslandWindow, QuickTranslate, Settings, SettingsPage
+- **HourForecast** — Сервис или модель. Вызовы и ссылки — WeatherPage, WeatherService, WeatherWidget
+- **Hub** — Сервис или модель. Вызовы и ссылки — AgendaWidget, AiPage, App, AppIndex, AppsWidget, AutoLayout
+- **IconCache** — Сервис или модель. Вызовы и ссылки — App, AppEntry, AppsWidget, ControlPage, FileDropPage, FolderWidget
+- **IdleWatcher** — Сервис или модель. Вызовы и ссылки — App, Hub, IslandWindow, PerchLayer, ScreenTime, SleepTime
+- **IIslandPage** — Страница интерфейса. Вызовы и ссылки — AiPage, CalendarPage, ClaudePage, ClipboardPage, ControlPage, FileDropPage
+- **Installer** — Сервис или модель. Вызовы и ссылки — App, SetupWindow
+- **IslandRadio** — Сервис или модель. Вызовы и ссылки — App, HomePage, IslandWindow, MusicPage, PerchLayer, PhoneRemote
+  - Сетевые литералы — ice1.somafm.com, music.apple.com, music.yandex.ru, music.youtube.com, open.spotify.com, soundcloud.com, vk.com, www.deezer.com, www.youtube.com
+- **IslandWindow** — Отдельное окно. Вызовы и ссылки — App, AutoLayout, BugReport, DesktopSnowWindow, DesktopWidgetWindow, DictateHold
+- **KeepAwake** — Сервис или модель. Вызовы и ссылки — App, ControlPage, IslandWindow, LauncherPage, SettingsPage, SleepTime
+- **KeyHook** — Сервис или модель. Вызовы и ссылки — App, AutoLayout, DictateHold, Typing
+- **KeysLayout** — Сервис или модель. Вызовы и ссылки — KeysSetupWindow, KeysWidget, Settings, SettingsPage
+- **KeysOverlayWindow** — Отдельное окно. Вызовы и ссылки — IslandWindow
+- **KeysSetupWindow** — Отдельное окно. Вызовы и ссылки — KeysOverlayWindow, KeysWidget, SettingsPage
+- **KeysWidget** — Настройки → виджеты. Вызовы и ссылки — App, KeysOverlayWindow, WidgetCatalog
+- **LagWatch** — Сервис или модель. Вызовы и ссылки — App, BugReport, IslandWindow
+- **LauncherItem** — Сервис или модель. Вызовы и ссылки — LauncherPage
+- **LauncherPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+  - Сетевые литералы — www.google.com
+- **LawLinks** — Сервис или модель. Вызовы и ссылки — App, FriendsView, SettingsPage, SetupWindow
+  - Сетевые литералы — visual-winda-bot.visualwinda.workers.dev
+- **LiquidGlass** — Сервис или модель. Вызовы и ссылки — BugReport, ConfigShare, IslandWindow, Pro, Settings, SettingsPage
+- **LivePace** — Сервис или модель. Вызовы и ссылки — PhoneLive
+- **LiveSubs** — Сервис или модель. Вызовы и ссылки — App, HomePage, IslandWindow, LauncherPage, SettingsPage, VoiceDo
+  - Сетевые литералы — huggingface.co
+- **LiveWall** — Сервис или модель. Вызовы и ссылки — App, LiveWallLibrary, SettingsPage
+- **LiveWallLibrary** — Сервис или модель. Вызовы и ссылки — FileDropPage, LiveWall, SettingsPage
+- **Loc** — Сервис или модель. Вызовы и ссылки — AiPage, App, CalendarPage, CalendarService, CalEvent, CatArt
+- **Log** — Сервис или модель. Вызовы и ссылки — AiPage, App, AppIndex, AppMixer, AudioDevices, AudioPulse
+- **LyricCursor** — Сервис или модель. Вызовы и ссылки — MediaService
+- **LyricLine** — Сервис или модель. Вызовы и ссылки — LyricCursor, MediaService, MusicPage
+- **Mascot** — Сервис или модель. Вызовы и ссылки — IslandWindow
+- **MatchFound** — Сервис или модель. Вызовы и ссылки — App, Friends, IslandWindow
+- **MatchStats** — Сервис или модель. Вызовы и ссылки — App, IslandWindow, Pro, Settings, SettingsPage
+  - Сетевые литералы — 127.0.0.1
+- **MediaService** — Сервис или модель. Вызовы и ссылки — App, HomePage, Hub, IslandWindow, MusicPage, MusicWidget
+  - Сетевые литералы — lrclib.net
+- **MediaUse** — Сервис или модель. Вызовы и ссылки — App, CallWatcher, IslandWindow, SoundRow
+- **MirrorIsland** — Сервис или модель. Вызовы и ссылки — App
+- **MirrorPillState** — Сервис или модель. Вызовы и ссылки — IslandWindow, MirrorIsland
+- **MonitorBrightness** — Сервис или модель. Вызовы и ссылки — App, HomePage, IslandWindow, SettingsPage, VoiceDo
+- **MoonWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **MusicPage** — Страница интерфейса. Вызовы и ссылки — App, IslandWindow
+- **MusicWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **MyCommand** — Сервис или модель. Вызовы и ссылки — MyCommands, Settings, SettingsPage, VoiceCommands
+- **MyCommands** — Сервис или модель. Вызовы и ссылки — Settings, SettingsPage, VoiceCommands, WakeEngine, WakeWord
+- **MyStep** — Сервис или модель. Вызовы и ссылки — MyCommand, MyCommands, Settings, SettingsPage
+- **Native** — Сервис или модель. Вызовы и ссылки — App, AutoLayout, ClipboardService, ColorPickerWindow, CursorHider, DesktopSnowWindow
+- **NetPing** — Сервис или модель. Вызовы и ссылки — App, IslandWindow, SettingsPage
+- **NetworkWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **NewYearMidnight** — Сервис или модель. Вызовы и ссылки — App, FireworksWindow, IslandWindow, Pro, SettingsPage
+- **Note** — Сервис или модель. Вызовы и ссылки — CalendarPage, CalendarService, CalEvent, GamePage, LauncherPage, NotesPage
+- **NotesPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **NotesStore** — Сервис или модель. Вызовы и ссылки — App, Hub
+- **NoteWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **NotificationWatcher** — Сервис или модель. Вызовы и ссылки — Hub, IslandWindow
+- **OcrPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+  - Сетевые литералы — www.google.com
+- **OnScreen** — Сервис или модель. Вызовы и ссылки — GameHud, SubtitleWindow
+- **PerchLayer** — Сервис или модель. Вызовы и ссылки — IslandWindow, PowerWatch, SettingsPage
+- **Perf** — Сервис или модель. Вызовы и ссылки — App, BugReport, DesktopSnowWindow, DesktopWidgetWindow, DeviceBattery, FireworksWindow
+- **PetWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **PetWindow** — Отдельное окно. Вызовы и ссылки — Hub, IslandWindow
+- **PhoneLive** — Сервис или модель. Вызовы и ссылки — LivePace, PhoneRemote
+- **PhonePage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **PhoneRelay** — Сервис или модель. Вызовы и ссылки — PhonePage
+  - Сетевые литералы — visual-winda-bot.visualwinda.workers.dev
+- **PhoneRemote** — Сервис или модель. Вызовы и ссылки — App, ControlPage, IslandWindow, PhoneLive, SettingsPage
+  - Сетевые литералы — visual-winda-bot.visualwinda.workers.dev
+- **PhoneShare** — Сервис или модель. Вызовы и ссылки — PhonePage, PhoneRelay
+- **PhotoWidget** — Настройки → виджеты. Вызовы и ссылки — DesktopWidgetWindow, WidgetCatalog
+- **PingWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **PlayerPick** — Сервис или модель. Вызовы и ссылки — MediaService
+- **PlayerVolume** — Сервис или модель. Вызовы и ссылки — MusicPage
+- **PowerTimer** — Сервис или модель. Вызовы и ссылки — App, ControlPage, HomePage, IslandWindow, PhoneRemote, VoiceCommands
+- **PowerWatch** — Сервис или модель. Вызовы и ссылки — App, IslandWindow, MonitorBrightness, PerchLayer
+- **Pro** — Сервис или модель. Вызовы и ссылки — AiPage, App, AutoLayout, ClipboardPage, ConfigShare, ControlPage
+  - Сетевые литералы — t.me, visual-winda-bot.visualwinda.workers.dev
+- **PromoPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **QrPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **QuickTranslate** — Сервис или модель. Вызовы и ссылки — AiPage, App, ConfigShare, IslandWindow, Settings, SettingsPage
+- **QuoteWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **RegionSelectWindow** — Отдельное окно. Вызовы и ссылки — AiPage, ScreenTools
+- **RingProgress** — Сервис или модель. Вызовы и ссылки — FocusWidget, IslandWindow, MirrorIsland, MirrorPillState, TimerWidget
+- **SafeFile** — Сервис или модель. Вызовы и ссылки — App, CalendarService, ClipboardService, ConfigShare, NotesStore, Pro
+- **ScenicArt** — Сервис или модель. Вызовы и ссылки — PhotoWidget
+- **ScreenFade** — Сервис или модель. Вызовы и ссылки — PhoneRemote, VoiceDo
+- **ScreenGrab** — Сервис или модель. Вызовы и ссылки — PhoneLive
+- **ScreenGuard** — Сервис или модель. Вызовы и ссылки — IslandWindow, MirrorIsland, WidgetManager
+- **ScreenRecorder** — Сервис или модель. Вызовы и ссылки — App, Hub, IslandWindow, LiveSubs, LiveWallLibrary, SettingsPage
+  - Сетевые литералы — github.com
+- **ScreenTime** — Сервис или модель. Вызовы и ссылки — App, ControlPage, Settings, SettingsPage, Typing, VoiceDo
+- **ScreenTools** — Сервис или модель. Вызовы и ссылки — App, ClipboardPage, ControlPage, FileDropPage, FriendFiles, Friends
+- **SeasonLayer** — Сервис или модель. Вызовы и ссылки — проверить XAML или динамическую загрузку
+- **Settings** — Сервис или модель. Вызовы и ссылки — AiPage, App, AppIndex, AppsWidget, AutoLayout, Autostart
+- **SettingsPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow, SettingsWindow
+  - Сетевые литералы — github.com, t.me
+- **SettingsWindow** — Отдельное окно. Вызовы и ссылки — App, DesktopSnowWindow, Friends, FriendsView, IslandWindow
+- **SetupWindow** — Отдельное окно. Вызовы и ссылки — Installer, LawLinks
+- **ShelfItem** — Сервис или модель. Вызовы и ссылки — ClipboardPage, ClipboardService
+- **ShellIcons** — Сервис или модель. Вызовы и ссылки — AppIndex, FolderWidget, IconCache
+- **ShotEditorWindow** — Отдельное окно. Вызовы и ссылки — App, ScreenTools
+- **SleepTime** — Сервис или модель. Вызовы и ссылки — WakeWord
+- **SliderDrag** — Сервис или модель. Вызовы и ссылки — App, HomePage, MusicPage, SoundRow
+- **SnowTop** — Сервис или модель. Вызовы и ссылки — DesktopSnowWindow, WidgetView
+- **SnowTractors** — Сервис или модель. Вызовы и ссылки — ConfigShare, DesktopSnowWindow, Settings, SettingsPage
+- **SnowWindow** — Отдельное окно. Вызовы и ссылки — проверить XAML или динамическую загрузку
+- **SonyPads** — Сервис или модель. Вызовы и ссылки — DeviceBattery
+- **SoundRow** — Сервис или модель. Вызовы и ссылки — ControlPage
+- **Sparkline** — Сервис или модель. Вызовы и ссылки — NetworkWidget, PingWidget, SystemWidget
+- **Spring** — Сервис или модель. Вызовы и ссылки — IslandWindow
+- **StandByWindow** — Отдельное окно. Вызовы и ссылки — IdleWatcher
+- **StartGuard** — Сервис или модель. Вызовы и ссылки — App, IslandWindow, MirrorIsland, WidgetManager
+- **SteamWatch** — Сервис или модель. Вызовы и ссылки — App, Friends, IslandWindow, MatchStats
+- **StickyKeys** — Сервис или модель. Вызовы и ссылки — App, IslandWindow
+- **StopwatchService** — Сервис или модель. Вызовы и ссылки — Hub, IslandWindow, TimerPage, VoiceDo
+- **SubtitleWindow** — Отдельное окно. Вызовы и ссылки — LiveSubs
+- **SystemControl** — Сервис или модель. Вызовы и ссылки — App, ControlPage, HomePage, PhonePage, PhoneRemote, PowerTimer
+- **SystemStats** — Сервис или модель. Вызовы и ссылки — App, ControlPage, Hub, IslandWindow, SystemWidget
+- **SystemWatchers** — Сервис или модель. Вызовы и ссылки — IslandWindow
+- **SystemWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **TaskbarGlass** — Сервис или модель. Вызовы и ссылки — App, Settings
+  - Сетевые литералы — TranslucentTB.github.io
+- **TaskbarLook** — Сервис или модель. Вызовы и ссылки — App, Installer, SettingsPage
+- **TextTools** — Сервис или модель. Вызовы и ссылки — ClipboardPage, LiveSubs, OcrPage, PhonePage, PromoPage, QrPage
+  - Сетевые литералы — clients5.google.com, translate.googleapis.com
+- **ThemeDef** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, PhoneRemote, SettingsPage, TaskbarLook, ThemeManager
+- **ThemeManager** — Сервис или модель. Вызовы и ссылки — AgendaWidget, AiPage, App, CalendarPage, ConfigShare, ControlPage
+- **TimerPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **TimerService** — Сервис или модель. Вызовы и ссылки — App, Hub, IslandWindow, TimerPage, TimerWidget
+- **TimerWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **TodoWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **TrayIcon** — Сервис или модель. Вызовы и ссылки — App
+- **Typing** — Сервис или модель. Вызовы и ссылки — App, CatArt, CharacterControl, ControlPage, IslandWindow, Mascot
+- **Ui** — Сервис или модель. Вызовы и ссылки — AiPage, CalendarPage, CatArt, ClaudeBridge, ClaudePage, ControlPage
+- **Updater** — Сервис или модель. Вызовы и ссылки — App, BugReport, ConfigShare, FaceitWidget, IslandWindow, LagWatch
+  - Сетевые литералы — api.github.com, github.com, visual-winda-bot.visualwinda.workers.dev
+- **UsageStats** — Сервис или модель. Вызовы и ссылки — App, FriendFiles, Friends, PhoneRelay, PhoneRemote, Pro
+  - Сетевые литералы — 1.1.1.1, dns.google
+- **VoiceCommands** — Сервис или модель. Вызовы и ссылки — App, LauncherPage, MyCommands, VoiceDo, VoiceParse, VoiceService
+  - Сетевые литералы — www.google.com
+- **VoiceDo** — Сервис или модель. Вызовы и ссылки — SettingsPage, VoiceCommands
+- **VoiceGate** — Сервис или модель. Вызовы и ссылки — App, VoiceService
+- **VoiceLoose** — Сервис или модель. Вызовы и ссылки — VoiceCommands
+- **VoiceParse** — Сервис или модель. Вызовы и ссылки — MyCommands, VoiceCommands, VoiceDo
+  - Сетевые литералы — github.com, mail.google.com, mail.yandex.ru, ru.wikipedia.org, translate.google.com, vk.com, www.avito.ru, www.google.com, www.gosuslugi.ru, www.instagram.com, www.kinopoisk.ru, www.ozon.ru, www.pinterest.com, www.tiktok.com, www.twitch.tv, www.wildberries.ru, www.youtube.com, ya.ru, yandex.ru
+- **VoiceService** — Сервис или модель. Вызовы и ссылки — App, DictateHold, Hub, IslandWindow, LiveSubs, ScreenRecorder
+  - Сетевые литералы — github.com, huggingface.co, visual-winda-bot.visualwinda.workers.dev
+- **VolTicks** — Сервис или модель. Вызовы и ссылки — проверить XAML или динамическую загрузку
+- **WakeEngine** — Сервис или модель. Вызовы и ссылки — SettingsPage, VoiceCommands, WakeWord
+- **WakeWord** — Сервис или модель. Вызовы и ссылки — App, Settings, SettingsPage
+  - Сетевые литералы — alphacephei.com, files.pythonhosted.org, github.com, huggingface.co
+- **WallArt** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, SettingsPage, Wallpapers
+- **Wallpapers** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, Installer, LiveWall, SettingsPage, VoiceDo
+- **WaveBar** — Сервис или модель. Вызовы и ссылки — проверить XAML или динамическую загрузку
+- **WeatherIcon** — Сервис или модель. Вызовы и ссылки — ForecastWidget, MirrorIsland, StandByWindow, WeatherPage, WeatherWidget
+- **WeatherKind** — Сервис или модель. Вызовы и ссылки — DayForecast, HourForecast, IslandWindow, MirrorIsland, MirrorPillState, WeatherIcon
+- **WeatherPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **WeatherService** — Сервис или модель. Вызовы и ссылки — App, ClockWidget, DayNight, ForecastWidget, HomePage, Hub
+  - Сетевые литералы — api.bigdatacloud.net, api.open-meteo.com, geocoding-api.open-meteo.com, ipwho.is
+- **WeatherWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog
+- **WebMusic** — Сервис или модель. Вызовы и ссылки — App, MediaService, PhoneRemote
+- **WeekCard** — Сервис или модель. Вызовы и ссылки — App, Typing, WeekCardWindow
+- **WeekCardWindow** — Отдельное окно. Вызовы и ссылки — App, ControlPage, LauncherPage, SettingsPage, Typing
+- **WeekdayWidget** — Настройки → виджеты. Вызовы и ссылки — FaceitWidget, WidgetCatalog
+- **WelcomeWindow** — Отдельное окно. Вызовы и ссылки — App, IslandWindow
+- **WidgetCatalog** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, WidgetManager, WidgetsPage
+- **WidgetConfig** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, DesktopWidgetWindow, FaceitWidget, FolderWidget, GifWidget
+- **WidgetIcons** — Сервис или модель. Вызовы и ссылки — WidgetsPage
+- **WidgetInfo** — Сервис или модель. Вызовы и ссылки — App, WidgetCatalog, WidgetIcons, WidgetManager, WidgetsPage
+- **WidgetManager** — Сервис или модель. Вызовы и ссылки — App, ConfigShare, DesktopWidgetWindow, Hub, IslandWindow, SettingsPage
+- **WidgetPlace** — Сервис или модель. Вызовы и ссылки — ConfigShare, WidgetManager
+- **WidgetsPage** — Страница интерфейса. Вызовы и ссылки — IslandWindow
+- **WidgetView** — Сервис или модель. Вызовы и ссылки — AgendaWidget, AnalogWidget, App, AppsWidget, CalendarWidget, ClockWidget
+- **WifiList** — Сервис или модель. Вызовы и ссылки — ControlPage
+  - Сетевые литералы — www.microsoft.com
+- **WifiNet** — Сервис или модель. Вызовы и ссылки — ControlPage, WifiList
+- **WorldClockWidget** — Настройки → виджеты. Вызовы и ссылки — WidgetCatalog

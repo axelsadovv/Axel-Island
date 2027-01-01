@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="VisualWinda.FileDropPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:v="clr-namespace:VisualWinda" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<UserControl x:Class="AxelIsland.FileDropPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:v="clr-namespace:AxelIsland" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="16,0,16,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
